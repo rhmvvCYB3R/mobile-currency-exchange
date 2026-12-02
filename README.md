@@ -23,21 +23,23 @@
 
 <table>
   <tr>
-    <td align="center" width="34%">
+    <td align="center" width="50%">
       <strong>Interactive Flow (GIF)</strong><br/><br/>
-      <img src="docs/media/demo.gif" alt="KIYU NBP Animated Walkthrough" width="240" />
+      <img src="docs/media/demo.gif" alt="KIYU NBP Animated Walkthrough" width="340" />
     </td>
-    <td align="center" width="22%">
+    <td align="center" width="50%">
       <strong>Home & Virtual Card</strong><br/><br/>
-      <img src="docs/media/home-phone.png" alt="Home and Virtual Card" width="175" />
+      <img src="docs/media/home-phone.png" alt="Home and Virtual Card" width="340" />
     </td>
-    <td align="center" width="22%">
-      <strong>Currency Exchange</strong><br/><br/>
-      <img src="docs/media/exchange-phone.png" alt="Currency Exchange Converter" width="175" />
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <strong>Currency Exchange (Buy & Sell)</strong><br/><br/>
+      <img src="docs/media/exchange-phone.png" alt="Currency Exchange Converter" width="340" />
     </td>
-    <td align="center" width="22%">
+    <td align="center" width="50%">
       <strong>Project Info & Team</strong><br/><br/>
-      <img src="docs/media/info-phone.png" alt="Project Info Tab" width="175" />
+      <img src="docs/media/info-phone.png" alt="Project Info Tab" width="340" />
     </td>
   </tr>
 </table>
