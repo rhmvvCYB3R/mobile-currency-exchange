@@ -1,0 +1,19 @@
+{
+  "expo": {
+    "name": "Currency Exchange",
+    "slug": "mobile-currency-exchange",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.currencyexchange.mobile"
+    },
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}
