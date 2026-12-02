@@ -17,7 +17,7 @@ describe('Localization (EN & PL)', () => {
   });
 
   it('translates backend error codes in both English and Polish', () => {
-    expect(translateError('en', 'INSUFFICIENT_PLN_BALANCE')).toContain('Insufficient PLN');
+    expect(translateError('en', 'INSUFFICIENT_PLN_BALANCE')).toContain('Not enough PLN balance');
     expect(translateError('pl', 'INSUFFICIENT_PLN_BALANCE')).toContain('Niewystarczające saldo PLN');
     expect(translateError('pl', 'NON_EXISTENT_CODE', 'Custom fallback')).toBe('Custom fallback');
   });

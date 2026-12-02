@@ -77,9 +77,7 @@ export function AuthScreen() {
         </View>
 
         <View style={styles.hero}>
-          <View style={styles.simPill}>
-            <Text style={styles.simPillText}>{t.common.simulatedBadge}</Text>
-          </View>
+          <Text style={styles.brand}>KIYU NBP</Text>
           <Text style={styles.title}>{t.auth.title}</Text>
           <Text style={styles.subtitle}>{t.auth.subtitle}</Text>
         </View>
@@ -167,7 +165,9 @@ export function AuthScreen() {
             )}
           </TouchableOpacity>
 
-          <Text style={styles.apiFoot}>API: {apiUrl}</Text>
+          <Text style={styles.apiFoot}>
+            {t.common.simulatedBadge} · {apiUrl}
+          </Text>
         </View>
       </ScrollView>
 
@@ -190,15 +190,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 24,
+    marginBottom: 28,
   },
   serverBtn: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
     backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
   serverBtnText: {
     fontSize: 12,
@@ -206,52 +204,41 @@ const styles = StyleSheet.create({
     color: colors.primary,
   },
   hero: {
-    alignItems: 'center',
     marginBottom: 22,
   },
-  simPill: {
-    backgroundColor: colors.simBg,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-    marginBottom: 10,
-  },
-  simPillText: {
-    color: colors.simText,
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.4,
-  },
-  title: {
-    fontSize: 24,
+  brand: {
+    fontSize: 13,
     fontWeight: '800',
     color: colors.primary,
-    textAlign: 'center',
+    letterSpacing: 0.5,
+    marginBottom: 4,
+  },
+  title: {
+    fontSize: 28,
+    fontWeight: '800',
+    color: colors.dark,
   },
   subtitle: {
-    fontSize: 12,
+    fontSize: 13,
     color: colors.textMuted,
     marginTop: 4,
-    textAlign: 'center',
   },
   card: {
     backgroundColor: colors.card,
-    borderRadius: 16,
+    borderRadius: 22,
     padding: 20,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
   tabRow: {
     flexDirection: 'row',
-    backgroundColor: colors.bg,
-    borderRadius: 10,
+    backgroundColor: colors.surfaceMuted,
+    borderRadius: 999,
     padding: 4,
     marginBottom: 16,
   },
   tab: {
     flex: 1,
     paddingVertical: 9,
-    borderRadius: 8,
+    borderRadius: 999,
     alignItems: 'center',
   },
   tabActive: {
@@ -263,7 +250,7 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   tabTextActive: {
-    color: colors.primary,
+    color: colors.dark,
     fontWeight: '700',
   },
   field: {
@@ -272,22 +259,20 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 12,
     fontWeight: '600',
-    color: colors.text,
+    color: colors.textMuted,
     marginBottom: 6,
   },
   input: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    backgroundColor: colors.surfaceMuted,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
     fontSize: 15,
-    color: colors.text,
-    backgroundColor: '#FFFFFF',
+    color: colors.dark,
   },
   errorBox: {
     backgroundColor: colors.dangerLight,
-    borderRadius: 8,
+    borderRadius: 10,
     padding: 10,
     marginBottom: 12,
   },
@@ -298,8 +283,8 @@ const styles = StyleSheet.create({
   },
   submitBtn: {
     backgroundColor: colors.primary,
-    borderRadius: 10,
-    paddingVertical: 13,
+    borderRadius: 999,
+    paddingVertical: 14,
     alignItems: 'center',
     marginTop: 4,
   },

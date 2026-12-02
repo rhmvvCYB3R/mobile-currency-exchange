@@ -1,8 +1,10 @@
+import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
   Modal,
+  Platform,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -11,7 +13,9 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { CurrencyBadge, getCurrencyDisplayName } from '../components/CurrencyBadge';
 import { PendingRetryCard } from '../components/PendingRetryCard';
+import { VirtualCard } from '../components/VirtualCard';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useNetwork } from '../context/NetworkContext';
@@ -21,24 +25,31 @@ import { estimateTotalPortfolioPln, formatMoney } from '../utils/exchangeCalc';
 
 interface Props {
   onGoToExchange: (currencyCode?: string) => void;
+  onGoToRates: () => void;
+  onGoToInfo: () => void;
 }
 
 const PRESET_AMOUNTS = [100, 500, 1000, 5000];
 
-export function WalletScreen({ onGoToExchange }: Props) {
+export function WalletScreen({ onGoToExchange, onGoToRates, onGoToInfo }: Props) {
   const { t, errMsg } = useLanguage();
   const { isOnline, ratesBundle, refreshRates } = useNetwork();
-  const { wallets, refreshAccountData, topUpSimulated } = useAuth();
+  const { user, wallets, refreshAccountData, topUpSimulated } = useAuth();
 
   const [refreshing, setRefreshing] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [topUpAmount, setTopUpAmount] = useState('1000');
   const [submitting, setSubmitting] = useState(false);
+  const [modalError, setModalError] = useState<string | null>(null);
+  const [successNotice, setSuccessNotice] = useState<string | null>(null);
 
   const rates = ratesBundle?.data.rates ?? [];
   const totalPln = estimateTotalPortfolioPln(wallets, rates);
-  const foreignWallets = wallets.filter((w) => w.currencyCode !== 'PLN' && w.balance > 0);
+  const formattedTotal = formatMoney(totalPln, 2);
+  const [wholePart, decimalPart] = formattedTotal.split('.');
+
   const plnWallet = wallets.find((w) => w.currencyCode === 'PLN');
+  const foreignWallets = wallets.filter((w) => w.currencyCode !== 'PLN' && w.balance > 0);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -50,13 +61,16 @@ export function WalletScreen({ onGoToExchange }: Props) {
   };
 
   const handleTopUp = async () => {
+    setModalError(null);
     const parsed = Number(topUpAmount.replace(',', '.'));
     if (!Number.isFinite(parsed) || parsed <= 0) {
-      Alert.alert(t.common.error, t.exchange.invalidAmount);
+      setModalError(t.exchange.invalidAmount);
+      if (Platform.OS !== 'web') Alert.alert(t.common.error, t.exchange.invalidAmount);
       return;
     }
     if (!isOnline) {
-      Alert.alert(t.common.error, t.exchange.offlineBlocked);
+      setModalError(t.exchange.offlineBlocked);
+      if (Platform.OS !== 'web') Alert.alert(t.common.error, t.exchange.offlineBlocked);
       return;
     }
 
@@ -64,11 +78,13 @@ export function WalletScreen({ onGoToExchange }: Props) {
     try {
       await topUpSimulated(parsed);
       setModalOpen(false);
-      Alert.alert(t.common.success, t.wallet.topUpSuccess);
+      setSuccessNotice(t.wallet.topUpSuccess);
+      if (Platform.OS !== 'web') Alert.alert(t.common.success, t.wallet.topUpSuccess);
     } catch (err) {
       const msg =
         err instanceof ApiClientError ? errMsg(err.code, err.message) : errMsg('UNKNOWN');
-      Alert.alert(t.common.error, msg);
+      setModalError(msg);
+      if (Platform.OS !== 'web') Alert.alert(t.common.error, msg);
     } finally {
       setSubmitting(false);
     }
@@ -82,62 +98,111 @@ export function WalletScreen({ onGoToExchange }: Props) {
     >
       <PendingRetryCard />
 
-      <View style={styles.heroCard}>
-        <View style={styles.simBadge}>
-          <Text style={styles.simBadgeText}>{t.common.simulatedBadge}</Text>
+      {successNotice && (
+        <View style={styles.successBanner}>
+          <Ionicons name="checkmark-circle" size={18} color={colors.accent} />
+          <Text style={styles.successBannerText}>{successNotice}</Text>
         </View>
-        <Text style={styles.heroLabel}>{t.wallet.portfolioTitle}</Text>
-        <Text style={styles.heroValue}>{formatMoney(totalPln, 2)} PLN</Text>
-        <Text style={styles.heroNotice}>{t.wallet.simulatedNotice}</Text>
-
-        <View style={styles.heroButtons}>
-          <TouchableOpacity
-            style={styles.primaryActionBtn}
-            onPress={() => setModalOpen(true)}
-          >
-            <Text style={styles.primaryActionText}>+ {t.wallet.topUpButton}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.secondaryActionBtn}
-            onPress={() => onGoToExchange()}
-          >
-            <Text style={styles.secondaryActionText}>{t.wallet.quickExchange}</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      <Text style={styles.sectionTitle}>{t.wallet.myWallets}</Text>
-
-      <View style={styles.walletCard}>
-        <View>
-          <Text style={styles.currencyCode}>PLN</Text>
-          <Text style={styles.currencySub}>Polish Złoty ({t.common.simulatedShort})</Text>
-        </View>
-        <Text style={styles.balanceText}>{formatMoney(plnWallet?.balance ?? 0, 2)} PLN</Text>
-      </View>
-
-      {foreignWallets.length === 0 ? (
-        <View style={styles.emptyCard}>
-          <Text style={styles.emptyText}>{t.wallet.noForeignWallets}</Text>
-        </View>
-      ) : (
-        foreignWallets.map((w) => (
-          <TouchableOpacity
-            key={w.currencyCode}
-            style={styles.walletCard}
-            onPress={() => onGoToExchange(w.currencyCode)}
-          >
-            <View>
-              <Text style={styles.currencyCode}>{w.currencyCode}</Text>
-              <Text style={styles.currencySub}>{t.wallet.quickExchange} →</Text>
-            </View>
-            <Text style={styles.balanceText}>
-              {formatMoney(w.balance, 2)} {w.currencyCode}
-            </Text>
-          </TouchableOpacity>
-        ))
       )}
 
+      {/* Revolut-style Balance Header */}
+      <View style={styles.balanceHeader}>
+        <Text style={styles.balanceCaption}>{t.wallet.portfolioTitle}</Text>
+        <View style={styles.balanceRow}>
+          <Text style={styles.balanceWhole}>{wholePart}</Text>
+          <Text style={styles.balanceDecimals}>.{decimalPart} PLN</Text>
+        </View>
+        <Text style={styles.simCaption}>{t.wallet.simulatedNotice}</Text>
+
+        {/* 4 Circular Quick Actions */}
+        <View style={styles.quickActionsRow}>
+          <TouchableOpacity
+            style={styles.quickActionItem}
+            onPress={() => {
+              setModalError(null);
+              setSuccessNotice(null);
+              setModalOpen(true);
+            }}
+          >
+            <View style={[styles.circleBtn, styles.circleBtnPrimary]}>
+              <Ionicons name="add" size={22} color="#FFFFFF" />
+            </View>
+            <Text style={styles.quickActionLabel}>{t.wallet.topUpButton}</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.quickActionItem}
+            onPress={() => onGoToExchange()}
+          >
+            <View style={styles.circleBtn}>
+              <Ionicons name="swap-horizontal" size={20} color={colors.dark} />
+            </View>
+            <Text style={styles.quickActionLabel}>{t.wallet.quickExchange}</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.quickActionItem} onPress={onGoToRates}>
+            <View style={styles.circleBtn}>
+              <Ionicons name="trending-up" size={20} color={colors.dark} />
+            </View>
+            <Text style={styles.quickActionLabel}>{t.wallet.ratesShortcut}</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.quickActionItem} onPress={onGoToInfo}>
+            <View style={styles.circleBtn}>
+              <Ionicons name="information" size={20} color={colors.dark} />
+            </View>
+            <Text style={styles.quickActionLabel}>{t.wallet.infoShortcut}</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      {/* Revolut Virtual Card */}
+      <VirtualCard holderName={user?.fullName ?? 'Student User'} userId={user?.id} />
+
+      {/* Accounts Group Card */}
+      <Text style={styles.sectionTitle}>{t.wallet.myWallets}</Text>
+      <View style={styles.groupedCard}>
+        <View style={styles.accountRow}>
+          <CurrencyBadge code="PLN" size={40} />
+          <View style={styles.accountInfo}>
+            <Text style={styles.accountCode}>PLN</Text>
+            <Text style={styles.accountName}>
+              {getCurrencyDisplayName('PLN')} · {t.common.simulatedShort}
+            </Text>
+          </View>
+          <Text style={styles.accountBalance}>{formatMoney(plnWallet?.balance ?? 0, 2)} PLN</Text>
+        </View>
+
+        {foreignWallets.map((w) => (
+          <TouchableOpacity
+            key={w.currencyCode}
+            style={[styles.accountRow, styles.rowBorder]}
+            onPress={() => onGoToExchange(w.currencyCode)}
+          >
+            <CurrencyBadge code={w.currencyCode} size={40} />
+            <View style={styles.accountInfo}>
+              <Text style={styles.accountCode}>{w.currencyCode}</Text>
+              <Text style={styles.accountName}>
+                {getCurrencyDisplayName(w.currencyCode, w.currencyCode)}
+              </Text>
+            </View>
+            <View style={styles.accountRight}>
+              <Text style={styles.accountBalance}>
+                {formatMoney(w.balance, 2)} {w.currencyCode}
+              </Text>
+              <Ionicons name="chevron-forward" size={14} color={colors.textMuted} />
+            </View>
+          </TouchableOpacity>
+        ))}
+
+        {foreignWallets.length === 0 && (
+          <View style={[styles.emptyRow, styles.rowBorder]}>
+            <Text style={styles.emptyText}>{t.wallet.noForeignWallets}</Text>
+          </View>
+        )}
+      </View>
+
+      {/* Top-up Bottom Sheet */}
       <Modal
         visible={modalOpen}
         transparent
@@ -146,9 +211,7 @@ export function WalletScreen({ onGoToExchange }: Props) {
       >
         <View style={styles.backdrop}>
           <View style={styles.modalCard}>
-            <View style={styles.simBadge}>
-              <Text style={styles.simBadgeText}>{t.common.simulatedBadge}</Text>
-            </View>
+            <View style={styles.sheetHandle} />
             <Text style={styles.modalTitle}>{t.wallet.topUpModalTitle}</Text>
             <Text style={styles.modalSub}>{t.wallet.topUpModalSubtitle}</Text>
 
@@ -156,10 +219,23 @@ export function WalletScreen({ onGoToExchange }: Props) {
               {PRESET_AMOUNTS.map((amt) => (
                 <TouchableOpacity
                   key={amt}
-                  style={styles.presetChip}
-                  onPress={() => setTopUpAmount(String(amt))}
+                  style={[
+                    styles.presetChip,
+                    topUpAmount === String(amt) && styles.presetChipActive,
+                  ]}
+                  onPress={() => {
+                    setTopUpAmount(String(amt));
+                    setModalError(null);
+                  }}
                 >
-                  <Text style={styles.presetText}>+{amt}</Text>
+                  <Text
+                    style={[
+                      styles.presetText,
+                      topUpAmount === String(amt) && styles.presetTextActive,
+                    ]}
+                  >
+                    +{amt} PLN
+                  </Text>
                 </TouchableOpacity>
               ))}
             </View>
@@ -168,10 +244,19 @@ export function WalletScreen({ onGoToExchange }: Props) {
             <TextInput
               style={styles.input}
               value={topUpAmount}
-              onChangeText={setTopUpAmount}
+              onChangeText={(v) => {
+                setTopUpAmount(v);
+                setModalError(null);
+              }}
               keyboardType="decimal-pad"
               placeholder="1000.00"
             />
+
+            {modalError && (
+              <View style={styles.modalErrorBox}>
+                <Text style={styles.modalErrorText}>{modalError}</Text>
+              </View>
+            )}
 
             <View style={styles.modalActions}>
               <TouchableOpacity
@@ -202,194 +287,258 @@ export function WalletScreen({ onGoToExchange }: Props) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 16, paddingBottom: 32 },
-  heroCard: {
-    backgroundColor: colors.primary,
-    borderRadius: 16,
-    padding: 18,
-    marginBottom: 18,
+  content: { padding: 16, paddingBottom: 36 },
+  successBanner: {
+    backgroundColor: colors.accentLight,
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
-  simBadge: {
-    alignSelf: 'flex-start',
-    backgroundColor: colors.simBg,
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-    borderRadius: 999,
-    marginBottom: 10,
+  successBannerText: {
+    color: '#065F46',
+    fontWeight: '600',
+    fontSize: 13,
+    flex: 1,
   },
-  simBadgeText: {
-    color: colors.simText,
-    fontSize: 10,
-    fontWeight: '800',
+  balanceHeader: {
+    alignItems: 'center',
+    paddingTop: 8,
+    paddingBottom: 20,
   },
-  heroLabel: {
-    color: '#CBD5E1',
+  balanceCaption: {
     fontSize: 13,
     fontWeight: '600',
+    color: colors.textMuted,
+    marginBottom: 4,
   },
-  heroValue: {
-    color: '#FFFFFF',
-    fontSize: 30,
-    fontWeight: '800',
-    marginTop: 4,
-    marginBottom: 6,
-  },
-  heroNotice: {
-    color: '#E2E8F0',
-    fontSize: 11,
-    lineHeight: 16,
-    marginBottom: 14,
-  },
-  heroButtons: {
+  balanceRow: {
     flexDirection: 'row',
-    gap: 10,
+    alignItems: 'baseline',
   },
-  primaryActionBtn: {
-    flex: 1,
-    backgroundColor: colors.accent,
-    borderRadius: 10,
-    paddingVertical: 11,
-    alignItems: 'center',
+  balanceWhole: {
+    fontSize: 40,
+    fontWeight: '800',
+    color: colors.dark,
+    letterSpacing: -1,
+    fontVariant: ['tabular-nums'],
   },
-  primaryActionText: {
-    color: '#FFFFFF',
+  balanceDecimals: {
+    fontSize: 22,
     fontWeight: '700',
-    fontSize: 13,
+    color: colors.dark,
+    fontVariant: ['tabular-nums'],
   },
-  secondaryActionBtn: {
-    flex: 1,
-    backgroundColor: 'rgba(255,255,255,0.16)',
-    borderRadius: 10,
-    paddingVertical: 11,
+  simCaption: {
+    fontSize: 11,
+    color: colors.textMuted,
+    marginTop: 4,
+    marginBottom: 20,
+  },
+  quickActionsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    width: '100%',
+    paddingHorizontal: 8,
+  },
+  quickActionItem: {
     alignItems: 'center',
+    gap: 7,
+    minWidth: 68,
   },
-  secondaryActionText: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-    fontSize: 13,
+  circleBtn: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: colors.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+  },
+  circleBtnPrimary: {
+    backgroundColor: colors.primary,
+  },
+  quickActionLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.dark,
   },
   sectionTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: colors.text,
+    color: colors.dark,
     marginBottom: 10,
+    marginLeft: 2,
   },
-  walletCard: {
+  groupedCard: {
     backgroundColor: colors.card,
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 10,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderRadius: 18,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 1,
+  },
+  accountRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    gap: 12,
   },
-  currencyCode: {
-    fontSize: 17,
-    fontWeight: '800',
-    color: colors.text,
+  rowBorder: {
+    borderTopWidth: 1,
+    borderTopColor: colors.hairline,
   },
-  currencySub: {
+  accountInfo: {
+    flex: 1,
+  },
+  accountCode: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: colors.dark,
+  },
+  accountName: {
     fontSize: 12,
     color: colors.textMuted,
-    marginTop: 2,
+    marginTop: 1,
   },
-  balanceText: {
-    fontSize: 17,
+  accountRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  accountBalance: {
+    fontSize: 15,
     fontWeight: '700',
-    color: colors.primary,
+    color: colors.dark,
+    fontVariant: ['tabular-nums'],
   },
-  emptyCard: {
-    backgroundColor: colors.card,
-    borderRadius: 12,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
+  emptyRow: {
+    paddingHorizontal: 16,
+    paddingVertical: 14,
   },
   emptyText: {
+    fontSize: 12,
     color: colors.textMuted,
-    fontSize: 13,
-    lineHeight: 18,
+    lineHeight: 17,
   },
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(17,24,39,0.55)',
+    backgroundColor: 'rgba(25,28,31,0.45)',
     justifyContent: 'flex-end',
   },
   modalCard: {
     backgroundColor: colors.card,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
     padding: 20,
+    paddingBottom: 28,
+  },
+  sheetHandle: {
+    width: 36,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: colors.border,
+    alignSelf: 'center',
+    marginBottom: 14,
   },
   modalTitle: {
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: '800',
-    color: colors.text,
+    color: colors.dark,
   },
   modalSub: {
-    fontSize: 12,
+    fontSize: 13,
     color: colors.textMuted,
     marginTop: 4,
-    marginBottom: 14,
+    marginBottom: 16,
   },
   presetRow: {
     flexDirection: 'row',
     gap: 8,
-    marginBottom: 14,
+    marginBottom: 16,
   },
   presetChip: {
     flex: 1,
-    backgroundColor: colors.primaryLight,
-    paddingVertical: 8,
-    borderRadius: 8,
+    backgroundColor: colors.surfaceMuted,
+    paddingVertical: 9,
+    borderRadius: 999,
     alignItems: 'center',
   },
+  presetChipActive: {
+    backgroundColor: colors.primaryLight,
+  },
   presetText: {
-    color: colors.primary,
+    color: colors.dark,
     fontWeight: '700',
-    fontSize: 13,
+    fontSize: 12,
+  },
+  presetTextActive: {
+    color: colors.primary,
   },
   inputLabel: {
     fontSize: 12,
     fontWeight: '600',
-    color: colors.text,
+    color: colors.textMuted,
     marginBottom: 6,
   },
   input: {
-    borderWidth: 1,
-    borderColor: colors.border,
+    backgroundColor: colors.surfaceMuted,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 18,
+    fontWeight: '700',
+    color: colors.dark,
+    marginBottom: 12,
+    fontVariant: ['tabular-nums'],
+  },
+  modalErrorBox: {
+    backgroundColor: colors.dangerLight,
     borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 11,
-    fontSize: 16,
-    marginBottom: 16,
+    padding: 10,
+    marginBottom: 12,
+  },
+  modalErrorText: {
+    color: colors.danger,
+    fontSize: 12,
+    fontWeight: '600',
   },
   modalActions: {
     flexDirection: 'row',
     gap: 10,
+    marginTop: 4,
   },
   cancelBtn: {
     flex: 1,
-    backgroundColor: colors.bg,
-    paddingVertical: 12,
-    borderRadius: 10,
+    backgroundColor: colors.surfaceMuted,
+    paddingVertical: 13,
+    borderRadius: 999,
     alignItems: 'center',
   },
   cancelText: {
-    color: colors.textMuted,
+    color: colors.dark,
     fontWeight: '700',
+    fontSize: 14,
   },
   confirmBtn: {
     flex: 2,
-    backgroundColor: colors.accent,
-    paddingVertical: 12,
-    borderRadius: 10,
+    backgroundColor: colors.primary,
+    paddingVertical: 13,
+    borderRadius: 999,
     alignItems: 'center',
   },
   confirmText: {
     color: '#FFFFFF',
     fontWeight: '700',
+    fontSize: 14,
   },
 });

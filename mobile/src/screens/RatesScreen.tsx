@@ -10,6 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { CurrencyBadge } from '../components/CurrencyBadge';
 import { RateChart } from '../components/RateChart';
 import { useLanguage } from '../context/LanguageContext';
 import { useNetwork } from '../context/NetworkContext';
@@ -80,7 +81,7 @@ export function RatesScreen({ onSelectForTrade }: Props) {
         {ratesBundle && (
           <Text style={styles.meta}>
             {isOnline ? t.common.lastUpdated : t.common.cachedAt}:{' '}
-            {formatDateTime(ratesBundle.cachedAt, lang)} • {ratesBundle.data.source}
+            {formatDateTime(ratesBundle.cachedAt, lang)} · {ratesBundle.data.source}
           </Text>
         )}
         <TextInput
@@ -88,6 +89,7 @@ export function RatesScreen({ onSelectForTrade }: Props) {
           value={query}
           onChangeText={setQuery}
           placeholder={t.rates.searchPlaceholder}
+          placeholderTextColor={colors.textMuted}
           autoCapitalize="none"
         />
       </View>
@@ -103,38 +105,36 @@ export function RatesScreen({ onSelectForTrade }: Props) {
             <Text style={styles.emptyText}>{t.rates.noRatesYet}</Text>
           </View>
         ) : (
-          filtered.map((item) => (
-            <TouchableOpacity
-              key={item.currencyCode}
-              style={styles.rateCard}
-              onPress={() => setSelectedRate(item)}
-            >
-              <View style={styles.rateLeft}>
-                <View style={styles.codeRow}>
-                  <Text style={styles.code}>{item.currencyCode}</Text>
-                  <View style={styles.tablePill}>
-                    <Text style={styles.tablePillText}>
+          <View style={styles.groupedCard}>
+            {filtered.map((item, index) => (
+              <TouchableOpacity
+                key={item.currencyCode}
+                style={[styles.rateRow, index > 0 && styles.rowBorder]}
+                onPress={() => setSelectedRate(item)}
+              >
+                <CurrencyBadge code={item.currencyCode} size={38} />
+                <View style={styles.rateLeft}>
+                  <View style={styles.codeRow}>
+                    <Text style={styles.code}>{item.currencyCode}</Text>
+                    <Text style={styles.tableTag}>
                       {t.rates.tableTag} {item.tableType}
                     </Text>
                   </View>
+                  <Text style={styles.currencyName} numberOfLines={1}>
+                    {item.currencyName}
+                  </Text>
                 </View>
-                <Text style={styles.currencyName} numberOfLines={1}>
-                  {item.currencyName}
-                </Text>
-                <Text style={styles.dateText}>
-                  {t.rates.effectiveDate}: {item.effectiveDate}
-                </Text>
-              </View>
 
-              <View style={styles.rateRight}>
-                <Text style={styles.midValue}>{formatRate(item.midRate)} PLN</Text>
-                <Text style={styles.bidAsk}>
-                  {t.rates.bidSell}: {formatRate(item.bidRate)} | {t.rates.askBuy}:{' '}
-                  {formatRate(item.askRate)}
-                </Text>
-              </View>
-            </TouchableOpacity>
-          ))
+                <View style={styles.rateRight}>
+                  <Text style={styles.midValue}>{formatRate(item.midRate)} PLN</Text>
+                  <Text style={styles.bidAsk}>
+                    {t.rates.bidSell} {formatRate(item.bidRate)} · {t.rates.askBuy}{' '}
+                    {formatRate(item.askRate)}
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            ))}
+          </View>
         )}
       </ScrollView>
 
@@ -146,14 +146,18 @@ export function RatesScreen({ onSelectForTrade }: Props) {
       >
         <View style={styles.backdrop}>
           <View style={styles.modalCard}>
+            <View style={styles.sheetHandle} />
             {selectedRate && (
               <>
                 <View style={styles.modalHeader}>
-                  <View>
-                    <Text style={styles.modalTitle}>
-                      {selectedRate.currencyCode} / PLN
-                    </Text>
-                    <Text style={styles.modalSub}>{selectedRate.currencyName}</Text>
+                  <View style={styles.modalTitleWrap}>
+                    <CurrencyBadge code={selectedRate.currencyCode} size={36} />
+                    <View>
+                      <Text style={styles.modalTitle}>
+                        {selectedRate.currencyCode} / PLN
+                      </Text>
+                      <Text style={styles.modalSub}>{selectedRate.currencyName}</Text>
+                    </View>
                   </View>
                   <TouchableOpacity onPress={() => setSelectedRate(null)}>
                     <Text style={styles.closeText}>{t.common.close}</Text>
@@ -209,7 +213,7 @@ export function RatesScreen({ onSelectForTrade }: Props) {
 
                 <View style={styles.tradeActions}>
                   <TouchableOpacity
-                    style={[styles.tradeBtn, { backgroundColor: colors.accent }]}
+                    style={[styles.tradeBtn, { backgroundColor: colors.primary }]}
                     onPress={() => {
                       const code = selectedRate.currencyCode;
                       setSelectedRate(null);
@@ -221,7 +225,7 @@ export function RatesScreen({ onSelectForTrade }: Props) {
                     </Text>
                   </TouchableOpacity>
                   <TouchableOpacity
-                    style={[styles.tradeBtn, { backgroundColor: colors.primary }]}
+                    style={[styles.tradeBtn, { backgroundColor: colors.dark }]}
                     onPress={() => {
                       const code = selectedRate.currencyCode;
                       setSelectedRate(null);
@@ -245,15 +249,15 @@ export function RatesScreen({ onSelectForTrade }: Props) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   header: {
-    backgroundColor: colors.card,
-    padding: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 12,
+    backgroundColor: colors.bg,
   },
   title: {
-    fontSize: 19,
+    fontSize: 24,
     fontWeight: '800',
-    color: colors.text,
+    color: colors.dark,
   },
   meta: {
     fontSize: 11,
@@ -262,80 +266,74 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   searchInput: {
-    backgroundColor: colors.bg,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
+    backgroundColor: colors.surfaceMuted,
+    borderRadius: 999,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
     fontSize: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
+    color: colors.dark,
   },
   listContent: {
-    padding: 14,
+    paddingHorizontal: 16,
     paddingBottom: 32,
   },
-  rateCard: {
+  groupedCard: {
     backgroundColor: colors.card,
-    borderRadius: 12,
-    padding: 14,
-    marginBottom: 10,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderRadius: 18,
+    overflow: 'hidden',
+  },
+  rateRow: {
+    paddingHorizontal: 14,
+    paddingVertical: 13,
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 12,
+  },
+  rowBorder: {
+    borderTopWidth: 1,
+    borderTopColor: colors.hairline,
   },
   rateLeft: {
     flex: 1,
-    marginRight: 10,
   },
   codeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
   },
   code: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: colors.text,
-  },
-  tablePill: {
-    backgroundColor: colors.primaryLight,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  tablePillText: {
-    fontSize: 10,
+    fontSize: 15,
     fontWeight: '700',
-    color: colors.primary,
+    color: colors.dark,
+  },
+  tableTag: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: colors.textMuted,
   },
   currencyName: {
     fontSize: 12,
     color: colors.textMuted,
-    marginTop: 2,
-  },
-  dateText: {
-    fontSize: 11,
-    color: colors.textMuted,
-    marginTop: 2,
+    marginTop: 1,
   },
   rateRight: {
     alignItems: 'flex-end',
   },
   midValue: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: colors.primary,
+    fontSize: 15,
+    fontWeight: '700',
+    color: colors.dark,
+    fontVariant: ['tabular-nums'],
   },
   bidAsk: {
     fontSize: 11,
     color: colors.textMuted,
-    marginTop: 3,
+    marginTop: 2,
+    fontVariant: ['tabular-nums'],
   },
   emptyCard: {
     backgroundColor: colors.card,
-    borderRadius: 12,
+    borderRadius: 16,
     padding: 20,
     alignItems: 'center',
   },
@@ -346,25 +344,39 @@ const styles = StyleSheet.create({
   },
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(17,24,39,0.55)',
+    backgroundColor: 'rgba(25,28,31,0.45)',
     justifyContent: 'flex-end',
   },
   modalCard: {
     backgroundColor: colors.card,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
     padding: 20,
+    paddingBottom: 28,
+  },
+  sheetHandle: {
+    width: 36,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: colors.border,
+    alignSelf: 'center',
+    marginBottom: 14,
   },
   modalHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     marginBottom: 14,
   },
+  modalTitleWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
   modalTitle: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: '800',
-    color: colors.text,
+    color: colors.dark,
   },
   modalSub: {
     fontSize: 12,
@@ -379,36 +391,39 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 8,
     marginBottom: 12,
+    backgroundColor: colors.surfaceMuted,
+    padding: 4,
+    borderRadius: 999,
   },
   dayBtn: {
     flex: 1,
     paddingVertical: 7,
-    borderRadius: 8,
-    backgroundColor: colors.bg,
+    borderRadius: 999,
     alignItems: 'center',
   },
   dayBtnActive: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.card,
   },
   dayText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
     color: colors.textMuted,
   },
   dayTextActive: {
-    color: '#FFFFFF',
+    color: colors.dark,
+    fontWeight: '700',
   },
   chartTitle: {
     fontSize: 13,
     fontWeight: '700',
-    color: colors.text,
+    color: colors.dark,
     marginBottom: 8,
   },
   histError: {
     color: colors.warningText,
     backgroundColor: colors.warningBg,
     padding: 12,
-    borderRadius: 10,
+    borderRadius: 12,
     fontSize: 12,
     marginVertical: 14,
   },
@@ -417,14 +432,14 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: 12,
     marginBottom: 16,
+    gap: 8,
   },
   statBox: {
     flex: 1,
     alignItems: 'center',
     backgroundColor: colors.bg,
-    paddingVertical: 8,
-    marginHorizontal: 4,
-    borderRadius: 8,
+    paddingVertical: 9,
+    borderRadius: 12,
   },
   statLabel: {
     fontSize: 11,
@@ -433,8 +448,9 @@ const styles = StyleSheet.create({
   statValue: {
     fontSize: 13,
     fontWeight: '700',
-    color: colors.text,
+    color: colors.dark,
     marginTop: 2,
+    fontVariant: ['tabular-nums'],
   },
   tradeActions: {
     flexDirection: 'row',
@@ -442,13 +458,13 @@ const styles = StyleSheet.create({
   },
   tradeBtn: {
     flex: 1,
-    paddingVertical: 12,
-    borderRadius: 10,
+    paddingVertical: 13,
+    borderRadius: 999,
     alignItems: 'center',
   },
   tradeBtnText: {
     color: '#FFFFFF',
     fontWeight: '700',
-    fontSize: 13,
+    fontSize: 14,
   },
 });

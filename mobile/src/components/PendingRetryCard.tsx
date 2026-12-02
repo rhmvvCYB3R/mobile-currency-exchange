@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { ApiClientError } from '../services/api';
@@ -9,18 +9,21 @@ export function PendingRetryCard() {
   const { pendingAction, retryPendingAction, dismissPendingAction } = useAuth();
   const { t, errMsg } = useLanguage();
   const [retrying, setRetrying] = useState(false);
+  const [retryError, setRetryError] = useState<string | null>(null);
 
   if (!pendingAction) return null;
 
   const handleRetry = async () => {
     setRetrying(true);
+    setRetryError(null);
     try {
       await retryPendingAction();
-      Alert.alert(t.common.success, t.wallet.topUpSuccess);
+      if (Platform.OS !== 'web') Alert.alert(t.common.success, t.wallet.topUpSuccess);
     } catch (err) {
       const msg =
         err instanceof ApiClientError ? errMsg(err.code, err.message) : errMsg('UNKNOWN');
-      Alert.alert(t.common.error, msg);
+      setRetryError(msg);
+      if (Platform.OS !== 'web') Alert.alert(t.common.error, msg);
     } finally {
       setRetrying(false);
     }
@@ -34,6 +37,7 @@ export function PendingRetryCard() {
         {pendingAction.kind} • {pendingAction.amount} {pendingAction.currencyCode ?? 'PLN'}
       </Text>
       <Text style={styles.keyText}>Key: {pendingAction.idempotencyKey}</Text>
+      {retryError && <Text style={styles.retryError}>{retryError}</Text>}
       <View style={styles.actions}>
         <TouchableOpacity style={styles.dismissBtn} onPress={dismissPendingAction} disabled={retrying}>
           <Text style={styles.dismissText}>{t.common.cancel}</Text>
@@ -77,7 +81,13 @@ const styles = StyleSheet.create({
   keyText: {
     fontSize: 11,
     color: colors.textMuted,
-    marginBottom: 10,
+    marginBottom: 8,
+  },
+  retryError: {
+    color: colors.danger,
+    fontSize: 12,
+    fontWeight: '700',
+    marginBottom: 8,
   },
   actions: {
     flexDirection: 'row',
