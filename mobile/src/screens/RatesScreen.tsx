@@ -18,6 +18,7 @@ import { api } from '../services/api';
 import { colors } from '../theme';
 import { ExchangeRateItem, HistoricalRatePoint } from '../types/api';
 import { formatDateTime, formatRate } from '../utils/exchangeCalc';
+import { useResponsive } from '../utils/responsive';
 
 interface Props {
   onSelectForTrade: (currencyCode: string, action: 'BUY' | 'SELL') => void;
@@ -26,6 +27,7 @@ interface Props {
 export function RatesScreen({ onSelectForTrade }: Props) {
   const { t, lang } = useLanguage();
   const { apiUrl, isOnline, ratesBundle, ratesLoading, refreshRates } = useNetwork();
+  const { isDesktop } = useResponsive();
 
   const [query, setQuery] = useState('');
   const [selectedRate, setSelectedRate] = useState<ExchangeRateItem | null>(null);
@@ -76,7 +78,8 @@ export function RatesScreen({ onSelectForTrade }: Props) {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <View style={[styles.header, isDesktop && styles.desktopHeader]}>
+        <View style={[styles.inner, isDesktop && styles.desktopInner]}>
         <Text style={styles.title}>{t.rates.title}</Text>
         {ratesBundle && (
           <Text style={styles.meta}>
@@ -92,14 +95,16 @@ export function RatesScreen({ onSelectForTrade }: Props) {
           placeholderTextColor={colors.textMuted}
           autoCapitalize="none"
         />
+        </View>
       </View>
 
       <ScrollView
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={[styles.listContent, isDesktop && styles.desktopListContent]}
         refreshControl={
           <RefreshControl refreshing={ratesLoading} onRefresh={() => refreshRates(true)} />
         }
       >
+        <View style={[styles.inner, isDesktop && styles.desktopInner]}>
         {filtered.length === 0 ? (
           <View style={styles.emptyCard}>
             <Text style={styles.emptyText}>{t.rates.noRatesYet}</Text>
@@ -136,17 +141,18 @@ export function RatesScreen({ onSelectForTrade }: Props) {
             ))}
           </View>
         )}
+        </View>
       </ScrollView>
 
       <Modal
         visible={Boolean(selectedRate)}
         transparent
-        animationType="slide"
+        animationType={isDesktop ? 'fade' : 'slide'}
         onRequestClose={() => setSelectedRate(null)}
       >
-        <View style={styles.backdrop}>
-          <View style={styles.modalCard}>
-            <View style={styles.sheetHandle} />
+        <View style={[styles.backdrop, isDesktop && styles.backdropCentered]}>
+          <View style={[styles.modalCard, isDesktop && styles.modalCardDesktop]}>
+            {!isDesktop && <View style={styles.sheetHandle} />}
             {selectedRate && (
               <>
                 <View style={styles.modalHeader}>
@@ -254,6 +260,17 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
     backgroundColor: colors.bg,
   },
+  desktopHeader: {
+    paddingHorizontal: 28,
+    paddingTop: 28,
+    alignItems: 'center',
+  },
+  inner: {
+    width: '100%',
+  },
+  desktopInner: {
+    maxWidth: 920,
+  },
   title: {
     fontSize: 24,
     fontWeight: '800',
@@ -270,12 +287,16 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingHorizontal: 16,
     paddingVertical: 10,
-    fontSize: 14,
+    fontSize: 16,
     color: colors.dark,
   },
   listContent: {
     paddingHorizontal: 16,
     paddingBottom: 32,
+  },
+  desktopListContent: {
+    paddingHorizontal: 28,
+    alignItems: 'center',
   },
   groupedCard: {
     backgroundColor: colors.card,
@@ -295,6 +316,7 @@ const styles = StyleSheet.create({
   },
   rateLeft: {
     flex: 1,
+    minWidth: 0,
   },
   codeRow: {
     flexDirection: 'row',
@@ -347,12 +369,23 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(25,28,31,0.45)',
     justifyContent: 'flex-end',
   },
+  backdropCentered: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
   modalCard: {
     backgroundColor: colors.card,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 20,
     paddingBottom: 28,
+  },
+  modalCardDesktop: {
+    width: '100%',
+    maxWidth: 500,
+    borderRadius: 24,
+    padding: 24,
   },
   sheetHandle: {
     width: 36,

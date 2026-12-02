@@ -4,6 +4,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { useLanguage } from '../context/LanguageContext';
 import { colors } from '../theme';
+import { useResponsive } from '../utils/responsive';
 
 interface Props {
   holderName: string;
@@ -12,6 +13,8 @@ interface Props {
 
 export function VirtualCard({ holderName, userId = 1 }: Props) {
   const { t } = useLanguage();
+  const { width } = useResponsive();
+  const isCompact = width < 390;
   const [revealed, setRevealed] = useState(false);
 
   const last4 = String(4800 + (userId % 99)).padStart(4, '0');
@@ -80,7 +83,16 @@ export function VirtualCard({ holderName, userId = 1 }: Props) {
         </TouchableOpacity>
       </View>
 
-      <Text style={styles.cardNumber}>{cardNumber}</Text>
+      <Text
+        style={[
+          styles.cardNumber,
+          isCompact && { fontSize: 16, letterSpacing: 1 },
+        ]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+      >
+        {cardNumber}
+      </Text>
 
       <View style={styles.bottomRow}>
         <View style={styles.metaGroup}>
@@ -156,6 +168,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    flex: 1,
+    minWidth: 0,
+    marginRight: 8,
   },
   brandMark: {
     color: '#FFFFFF',
@@ -168,6 +183,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 999,
+    flexShrink: 1,
   },
   virtualPillText: {
     color: '#D1D5DB',

@@ -23,6 +23,18 @@ export const pl: TranslationDict = {
     english: 'English',
     polish: 'Polski',
   },
+  pwa: {
+    title: 'Zainstaluj KIYU NBP jako aplikację',
+    descPrompt: 'Dodaj KIYU NBP do ekranu głównego, aby uruchamiać ją na pełnym ekranie.',
+    descIos: 'Na iPhone/iPad: kliknij Udostępnij (↑) → Do ekranu początkowego.',
+    descManual: 'Otwórz menu przeglądarki → Zainstaluj aplikację / Dodaj do ekranu głównego.',
+    installBtn: 'Zainstaluj',
+    howToBtn: 'Instrukcja',
+    iosStepsTitle: 'Instalacja na iOS / telefonie',
+    iosStepsBody: '1. Kliknij przycisk Udostępnij (↑) w Safari.\n2. Przewiń w dół i wybierz „Do ekranu początkowego”.\n3. Kliknij „Dodaj” — ikona KIYU NBP pojawi się na ekranie głównym.',
+    manualStepsBody: 'Otwórz menu przeglądarki (⋮ lub ⋯) i wybierz „Zainstaluj aplikację” lub „Dodaj do ekranu głównego”.',
+    installedToast: 'KIYU NBP jest gotowe do instalacji!',
+  },
   tabs: {
     wallet: 'Start',
     rates: 'Kursy',

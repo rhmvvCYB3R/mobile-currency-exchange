@@ -19,6 +19,7 @@ import { useNetwork } from '../context/NetworkContext';
 import { ApiClientError } from '../services/api';
 import { colors } from '../theme';
 import { estimatePlnTradeCost, formatMoney, formatRate } from '../utils/exchangeCalc';
+import { useResponsive } from '../utils/responsive';
 
 interface Props {
   initialCurrency?: string;
@@ -31,6 +32,7 @@ export function ExchangeScreen({ initialCurrency, initialAction }: Props) {
   const { t, errMsg } = useLanguage();
   const { isOnline, ratesBundle } = useNetwork();
   const { wallets, executeTrade } = useAuth();
+  const { isDesktop } = useResponsive();
 
   const [action, setAction] = useState<'BUY' | 'SELL'>(initialAction ?? 'BUY');
   const [selectedCurrency, setSelectedCurrency] = useState<string>(initialCurrency ?? 'EUR');
@@ -107,7 +109,11 @@ export function ExchangeScreen({ initialCurrency, initialAction }: Props) {
   const isBuy = action === 'BUY';
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={[styles.content, isDesktop && styles.desktopContent]}
+    >
+      <View style={[styles.inner, isDesktop && styles.desktopInner]}>
       <PendingRetryCard />
 
       <View style={styles.headerRow}>
@@ -312,6 +318,7 @@ export function ExchangeScreen({ initialCurrency, initialAction }: Props) {
           </Text>
         )}
       </TouchableOpacity>
+      </View>
     </ScrollView>
   );
 }
@@ -319,10 +326,14 @@ export function ExchangeScreen({ initialCurrency, initialAction }: Props) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   content: { padding: 16, paddingBottom: 36 },
+  desktopContent: { padding: 28, alignItems: 'center' },
+  inner: { width: '100%' },
+  desktopInner: { maxWidth: 680 },
   headerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    flexWrap: 'wrap',
     marginBottom: 14,
     gap: 8,
   },
@@ -408,13 +419,15 @@ const styles = StyleSheet.create({
   converterBox: {
     backgroundColor: colors.card,
     borderRadius: 18,
-    padding: 16,
+    padding: 14,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 10,
   },
   boxLeft: {
     flex: 1,
+    minWidth: 0,
     gap: 4,
   },
   boxRole: {
@@ -429,7 +442,7 @@ const styles = StyleSheet.create({
     marginVertical: 2,
   },
   pairCode: {
-    fontSize: 19,
+    fontSize: 18,
     fontWeight: '800',
     color: colors.dark,
   },
@@ -439,22 +452,25 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   boxRight: {
-    minWidth: 130,
+    minWidth: 100,
+    maxWidth: '48%',
     alignItems: 'flex-end',
+    flexShrink: 0,
   },
   amountInput: {
     backgroundColor: colors.surfaceMuted,
     borderRadius: 12,
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
     paddingVertical: 8,
-    fontSize: 24,
+    fontSize: 21,
     fontWeight: '800',
     color: colors.dark,
-    minWidth: 120,
+    minWidth: 96,
+    maxWidth: 145,
     fontVariant: ['tabular-nums'],
   },
   calculatedAmount: {
-    fontSize: 24,
+    fontSize: 21,
     fontWeight: '800',
     color: colors.dark,
     fontVariant: ['tabular-nums'],

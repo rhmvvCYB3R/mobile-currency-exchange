@@ -29,6 +29,12 @@ export function getDefaultApiUrl(): string {
   if (envUrl && envUrl.trim().length > 0) {
     return envUrl.replace(/\/+$/, '');
   }
+  if (Platform.OS === 'web' && typeof window !== 'undefined' && window.location) {
+    const { hostname, port, origin } = window.location;
+    if ((hostname !== 'localhost' && hostname !== '127.0.0.1') || (port !== '8081' && port !== '')) {
+      return origin;
+    }
+  }
   if (Platform.OS === 'android') {
     return 'http://10.0.2.2:8080';
   }

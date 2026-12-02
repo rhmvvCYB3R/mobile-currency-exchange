@@ -6,10 +6,12 @@ import { useLanguage } from '../context/LanguageContext';
 import { colors } from '../theme';
 import { TransactionRecord } from '../types/api';
 import { formatDateTime, formatMoney, formatRate } from '../utils/exchangeCalc';
+import { useResponsive } from '../utils/responsive';
 
 export function TransactionsScreen() {
   const { t, lang } = useLanguage();
   const { transactions, refreshAccountData } = useAuth();
+  const { isDesktop } = useResponsive();
   const [refreshing, setRefreshing] = useState(false);
 
   const onRefresh = async () => {
@@ -30,9 +32,10 @@ export function TransactionsScreen() {
   return (
     <ScrollView
       style={styles.container}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, isDesktop && styles.desktopContent]}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
     >
+      <View style={[styles.inner, isDesktop && styles.desktopInner]}>
       <Text style={styles.title}>{t.transactions.title}</Text>
 
       {transactions.length === 0 ? (
@@ -102,6 +105,7 @@ export function TransactionsScreen() {
           })}
         </View>
       )}
+      </View>
     </ScrollView>
   );
 }
@@ -109,6 +113,9 @@ export function TransactionsScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   content: { padding: 16, paddingBottom: 36 },
+  desktopContent: { padding: 28, alignItems: 'center' },
+  inner: { width: '100%' },
+  desktopInner: { maxWidth: 820 },
   title: {
     fontSize: 24,
     fontWeight: '800',
@@ -149,6 +156,7 @@ const styles = StyleSheet.create({
   },
   centerCol: {
     flex: 1,
+    minWidth: 0,
   },
   titleRow: {
     flexDirection: 'row',

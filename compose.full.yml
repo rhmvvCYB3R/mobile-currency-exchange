@@ -1,0 +1,55 @@
+services:
+  postgres:
+    image: docker.io/library/postgres:17
+    container_name: mce-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-currency_exchange}
+      POSTGRES_USER: ${POSTGRES_USER:-mce_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mce_password}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-mce_user} -d ${POSTGRES_DB:-currency_exchange}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+    container_name: mce-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://mce-postgres:5432/${POSTGRES_DB:-currency_exchange}
+      DB_USERNAME: ${POSTGRES_USER:-mce_user}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-mce_password}
+      JWT_SECRET: ${JWT_SECRET:-bW9iaWxlLWN1cnJlbmN5LWV4Y2hhbmdlLWRldi1zZWNyZXQta2V5LTIwMjYtMjU2LWJpdC1wbGVhc2UtY2hhbmdl}
+    ports:
+      - "8080:8080"
+
+  web:
+    build:
+      context: ./mobile
+    container_name: mce-web
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "8090:80"
+
+  cloudflared:
+    image: docker.io/cloudflare/cloudflared:latest
+    container_name: mce-cloudflared
+    restart: unless-stopped
+    depends_on:
+      - web
+    command: tunnel --no-autoupdate --url http://mce-web:80
+
+volumes:
+  postgres_data:

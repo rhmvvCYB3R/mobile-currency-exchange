@@ -1,22 +1,26 @@
 {
   "expo": {
-    "name": "Currency Exchange",
+    "name": "KIYU NBP",
     "slug": "mobile-currency-exchange",
     "version": "1.0.0",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.kiyunbp.currencyexchange"
     },
     "android": {
-      "package": "com.currencyexchange.mobile"
+      "package": "com.kiyunbp.currencyexchange",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#14171F"
+      }
     },
     "web": {
-      "bundler": "metro"
-    },
-    "plugins": [
-      "expo-asset"
-    ]
+      "bundler": "metro",
+      "favicon": "./public/favicon.png"
+    }
   }
 }

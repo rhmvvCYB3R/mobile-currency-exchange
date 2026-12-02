@@ -22,6 +22,7 @@ import { useNetwork } from '../context/NetworkContext';
 import { ApiClientError } from '../services/api';
 import { colors } from '../theme';
 import { estimateTotalPortfolioPln, formatMoney } from '../utils/exchangeCalc';
+import { useResponsive } from '../utils/responsive';
 
 interface Props {
   onGoToExchange: (currencyCode?: string) => void;
@@ -35,6 +36,7 @@ export function WalletScreen({ onGoToExchange, onGoToRates, onGoToInfo }: Props)
   const { t, errMsg } = useLanguage();
   const { isOnline, ratesBundle, refreshRates } = useNetwork();
   const { user, wallets, refreshAccountData, topUpSimulated } = useAuth();
+  const { isDesktop } = useResponsive();
 
   const [refreshing, setRefreshing] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
@@ -90,76 +92,56 @@ export function WalletScreen({ onGoToExchange, onGoToRates, onGoToInfo }: Props)
     }
   };
 
-  return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-    >
-      <PendingRetryCard />
-
-      {successNotice && (
-        <View style={styles.successBanner}>
-          <Ionicons name="checkmark-circle" size={18} color={colors.accent} />
-          <Text style={styles.successBannerText}>{successNotice}</Text>
-        </View>
-      )}
-
-      {/* Revolut-style Balance Header */}
-      <View style={styles.balanceHeader}>
-        <Text style={styles.balanceCaption}>{t.wallet.portfolioTitle}</Text>
-        <View style={styles.balanceRow}>
-          <Text style={styles.balanceWhole}>{wholePart}</Text>
-          <Text style={styles.balanceDecimals}>.{decimalPart} PLN</Text>
-        </View>
-        <Text style={styles.simCaption}>{t.wallet.simulatedNotice}</Text>
-
-        {/* 4 Circular Quick Actions */}
-        <View style={styles.quickActionsRow}>
-          <TouchableOpacity
-            style={styles.quickActionItem}
-            onPress={() => {
-              setModalError(null);
-              setSuccessNotice(null);
-              setModalOpen(true);
-            }}
-          >
-            <View style={[styles.circleBtn, styles.circleBtnPrimary]}>
-              <Ionicons name="add" size={22} color="#FFFFFF" />
-            </View>
-            <Text style={styles.quickActionLabel}>{t.wallet.topUpButton}</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.quickActionItem}
-            onPress={() => onGoToExchange()}
-          >
-            <View style={styles.circleBtn}>
-              <Ionicons name="swap-horizontal" size={20} color={colors.dark} />
-            </View>
-            <Text style={styles.quickActionLabel}>{t.wallet.quickExchange}</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.quickActionItem} onPress={onGoToRates}>
-            <View style={styles.circleBtn}>
-              <Ionicons name="trending-up" size={20} color={colors.dark} />
-            </View>
-            <Text style={styles.quickActionLabel}>{t.wallet.ratesShortcut}</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.quickActionItem} onPress={onGoToInfo}>
-            <View style={styles.circleBtn}>
-              <Ionicons name="information" size={20} color={colors.dark} />
-            </View>
-            <Text style={styles.quickActionLabel}>{t.wallet.infoShortcut}</Text>
-          </TouchableOpacity>
-        </View>
+  const balanceBlock = (
+    <View style={[styles.balanceHeader, isDesktop && styles.balanceHeaderDesktop]}>
+      <Text style={styles.balanceCaption}>{t.wallet.portfolioTitle}</Text>
+      <View style={styles.balanceRow}>
+        <Text style={styles.balanceWhole}>{wholePart}</Text>
+        <Text style={styles.balanceDecimals}>.{decimalPart} PLN</Text>
       </View>
+      <Text style={styles.simCaption}>{t.wallet.simulatedNotice}</Text>
 
-      {/* Revolut Virtual Card */}
-      <VirtualCard holderName={user?.fullName ?? 'Student User'} userId={user?.id} />
+      <View style={styles.quickActionsRow}>
+        <TouchableOpacity
+          style={styles.quickActionItem}
+          onPress={() => {
+            setModalError(null);
+            setSuccessNotice(null);
+            setModalOpen(true);
+          }}
+        >
+          <View style={[styles.circleBtn, styles.circleBtnPrimary]}>
+            <Ionicons name="add" size={22} color="#FFFFFF" />
+          </View>
+          <Text style={styles.quickActionLabel}>{t.wallet.topUpButton}</Text>
+        </TouchableOpacity>
 
-      {/* Accounts Group Card */}
+        <TouchableOpacity style={styles.quickActionItem} onPress={() => onGoToExchange()}>
+          <View style={styles.circleBtn}>
+            <Ionicons name="swap-horizontal" size={20} color={colors.dark} />
+          </View>
+          <Text style={styles.quickActionLabel}>{t.wallet.quickExchange}</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.quickActionItem} onPress={onGoToRates}>
+          <View style={styles.circleBtn}>
+            <Ionicons name="trending-up" size={20} color={colors.dark} />
+          </View>
+          <Text style={styles.quickActionLabel}>{t.wallet.ratesShortcut}</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.quickActionItem} onPress={onGoToInfo}>
+          <View style={styles.circleBtn}>
+            <Ionicons name="information" size={20} color={colors.dark} />
+          </View>
+          <Text style={styles.quickActionLabel}>{t.wallet.infoShortcut}</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+
+  const accountsBlock = (
+    <>
       <Text style={styles.sectionTitle}>{t.wallet.myWallets}</Text>
       <View style={styles.groupedCard}>
         <View style={styles.accountRow}>
@@ -201,17 +183,55 @@ export function WalletScreen({ onGoToExchange, onGoToRates, onGoToInfo }: Props)
           </View>
         )}
       </View>
+    </>
+  );
 
-      {/* Top-up Bottom Sheet */}
+  return (
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={[styles.content, isDesktop && styles.desktopContent]}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+    >
+      <View style={[styles.inner, isDesktop && styles.desktopInner]}>
+        <PendingRetryCard />
+
+        {successNotice && (
+          <View style={styles.successBanner}>
+            <Ionicons name="checkmark-circle" size={18} color={colors.accent} />
+            <Text style={styles.successBannerText}>{successNotice}</Text>
+          </View>
+        )}
+
+        {isDesktop ? (
+          <View style={styles.desktopGrid}>
+            <View style={styles.desktopLeft}>
+              <View style={styles.desktopBalanceCard}>{balanceBlock}</View>
+              {accountsBlock}
+            </View>
+            <View style={styles.desktopRight}>
+              <Text style={styles.sectionTitle}>{t.wallet.cardTitle}</Text>
+              <VirtualCard holderName={user?.fullName ?? 'Student User'} userId={user?.id} />
+            </View>
+          </View>
+        ) : (
+          <>
+            {balanceBlock}
+            <VirtualCard holderName={user?.fullName ?? 'Student User'} userId={user?.id} />
+            {accountsBlock}
+          </>
+        )}
+      </View>
+
+      {/* Top-up Modal / Bottom Sheet */}
       <Modal
         visible={modalOpen}
         transparent
-        animationType="slide"
+        animationType={isDesktop ? 'fade' : 'slide'}
         onRequestClose={() => setModalOpen(false)}
       >
-        <View style={styles.backdrop}>
-          <View style={styles.modalCard}>
-            <View style={styles.sheetHandle} />
+        <View style={[styles.backdrop, isDesktop && styles.backdropCentered]}>
+          <View style={[styles.modalCard, isDesktop && styles.modalCardDesktop]}>
+            {!isDesktop && <View style={styles.sheetHandle} />}
             <Text style={styles.modalTitle}>{t.wallet.topUpModalTitle}</Text>
             <Text style={styles.modalSub}>{t.wallet.topUpModalSubtitle}</Text>
 
@@ -234,7 +254,7 @@ export function WalletScreen({ onGoToExchange, onGoToRates, onGoToInfo }: Props)
                       topUpAmount === String(amt) && styles.presetTextActive,
                     ]}
                   >
-                    +{amt} PLN
+                    +{amt}
                   </Text>
                 </TouchableOpacity>
               ))}
@@ -288,6 +308,27 @@ export function WalletScreen({ onGoToExchange, onGoToRates, onGoToInfo }: Props)
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   content: { padding: 16, paddingBottom: 36 },
+  desktopContent: { padding: 28, alignItems: 'center' },
+  inner: { width: '100%' },
+  desktopInner: { maxWidth: 1040 },
+  desktopGrid: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 24,
+  },
+  desktopLeft: {
+    flex: 1.15,
+  },
+  desktopRight: {
+    flex: 0.85,
+    maxWidth: 420,
+  },
+  desktopBalanceCard: {
+    backgroundColor: colors.card,
+    borderRadius: 22,
+    padding: 20,
+    marginBottom: 20,
+  },
   successBanner: {
     backgroundColor: colors.accentLight,
     borderRadius: 12,
@@ -307,6 +348,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingTop: 8,
     paddingBottom: 20,
+  },
+  balanceHeaderDesktop: {
+    paddingTop: 4,
+    paddingBottom: 6,
   },
   balanceCaption: {
     fontSize: 13,
@@ -339,14 +384,14 @@ const styles = StyleSheet.create({
   },
   quickActionsRow: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
+    justifyContent: 'space-between',
     width: '100%',
-    paddingHorizontal: 8,
+    gap: 6,
   },
   quickActionItem: {
+    flex: 1,
     alignItems: 'center',
     gap: 7,
-    minWidth: 68,
   },
   circleBtn: {
     width: 48,
@@ -399,6 +444,7 @@ const styles = StyleSheet.create({
   },
   accountInfo: {
     flex: 1,
+    minWidth: 0,
   },
   accountCode: {
     fontSize: 15,
@@ -435,12 +481,23 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(25,28,31,0.45)',
     justifyContent: 'flex-end',
   },
+  backdropCentered: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
   modalCard: {
     backgroundColor: colors.card,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 20,
     paddingBottom: 28,
+  },
+  modalCardDesktop: {
+    width: '100%',
+    maxWidth: 460,
+    borderRadius: 24,
+    padding: 24,
   },
   sheetHandle: {
     width: 36,

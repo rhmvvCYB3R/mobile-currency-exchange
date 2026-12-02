@@ -6,6 +6,11 @@
 </p>
 
 <p align="center">
+  <strong>Live Demo:</strong> <a href="https://kiyu-exchanger.store"><strong>https://kiyu-exchanger.store</strong></a><br/>
+  <sub><em>Note: The live link is self-hosted via Podman + Cloudflare Tunnel and works only when the server computer is powered on.</em></sub>
+</p>
+
+<p align="center">
   <img src="https://img.shields.io/badge/Mobile-React%20Native%20%2F%20Expo-0075EB?style=flat-square" alt="React Native Expo" />
   <img src="https://img.shields.io/badge/Backend-Spring%20Boot%203.4%20(Java%2021)-00A86B?style=flat-square" alt="Spring Boot" />
   <img src="https://img.shields.io/badge/Database-PostgreSQL%2016%20%2B%20Flyway-336791?style=flat-square" alt="PostgreSQL" />
@@ -157,6 +162,30 @@ npx expo start
 ```
 * Press **`w`** to open the web preview (`http://localhost:8081`), **`a`** for Android emulator, **`i`** for iOS simulator, or scan the QR code in **Expo Go**.
 * On a physical phone via Expo Go, open **Server URL** on the Auth/Info screen and set your computer's LAN IP (e.g. `http://192.168.1.50:8080`).
+
+### 4. Full-Stack Podman + Global HTTPS Preview (`cloudflared`)
+To build and run the entire stack (`postgres`, `backend`, `web` Nginx reverse proxy, and a free `*.trycloudflare.com` or named `CLOUDFLARE_TUNNEL_TOKEN` HTTPS tunnel) inside Podman:
+```bash
+./scripts/podman-tunnel.sh
+```
+Or with Compose (`docker compose -f compose.full.yml up -d --build`). The Nginx proxy serves the web client on `http://localhost:8090` and forwards `/api/*` to the Spring Boot backend, while `cloudflared` exposes everything over a public HTTPS URL.
+
+---
+
+## Install on iOS & Android (Phone App)
+
+### Option A — Install directly from `https://kiyu-exchanger.store` (PWA)
+The hosted web app includes a Web App Manifest (`manifest.json`), Service Worker (`sw.js`), and native-style icons so it installs straight onto a phone's Home Screen in standalone full-screen mode:
+* **iOS (Safari):** Open `https://kiyu-exchanger.store` → tap **Share** → **Add to Home Screen** → **Add**.
+* **Android (Chrome):** Open `https://kiyu-exchanger.store` → tap **Install app** (or menu `⋮` → **Add to Home screen**).
+
+### Option B — Native React Native App (Expo Go & Android APK)
+* **Expo Go (iOS / Android):** Run `cd mobile && npx expo start`, scan the QR code in Expo Go, and set **Server URL** in the app to `https://kiyu-exchanger.store` (or your LAN IP `http://<PC_IP>:8080`).
+* **Standalone Android APK:** Using the included [eas.json](mobile/eas.json), build a native APK via:
+  ```bash
+  cd mobile
+  npx eas-cli build -p android --profile preview
+  ```
 
 ---
 

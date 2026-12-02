@@ -8,11 +8,13 @@ import { useLanguage } from '../context/LanguageContext';
 import { useNetwork } from '../context/NetworkContext';
 import { colors } from '../theme';
 import { formatDateTime } from '../utils/exchangeCalc';
+import { useResponsive } from '../utils/responsive';
 
 export function InfoScreen() {
   const { t, lang } = useLanguage();
   const { user, logout } = useAuth();
   const { apiUrl, isOnline, backendReachable, ratesBundle, clearRatesCache } = useNetwork();
+  const { isDesktop } = useResponsive();
   const [serverModalOpen, setServerModalOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -23,7 +25,11 @@ export function InfoScreen() {
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={[styles.content, isDesktop && styles.desktopContent]}
+    >
+      <View style={[styles.inner, isDesktop && styles.desktopInner]}>
       <Text style={styles.title}>{t.info.title}</Text>
 
       {notice && (
@@ -143,6 +149,7 @@ export function InfoScreen() {
       </TouchableOpacity>
 
       <ServerConfigModal visible={serverModalOpen} onClose={() => setServerModalOpen(false)} />
+      </View>
     </ScrollView>
   );
 }
@@ -150,6 +157,9 @@ export function InfoScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   content: { padding: 16, paddingBottom: 36 },
+  desktopContent: { padding: 28, alignItems: 'center' },
+  inner: { width: '100%' },
+  desktopInner: { maxWidth: 780 },
   title: {
     fontSize: 24,
     fontWeight: '800',

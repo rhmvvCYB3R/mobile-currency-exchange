@@ -1,0 +1,25 @@
+{
+  "name": "KIYU NBP — Mobile Currency Exchange",
+  "short_name": "KIYU NBP",
+  "description": "Educational multi-currency exchange wallet powered by National Bank of Poland (NBP) rates.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F4F5F7",
+  "theme_color": "#14171F",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

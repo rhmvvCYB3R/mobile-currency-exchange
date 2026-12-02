@@ -63,8 +63,11 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: colors.card,
-    borderRadius: 14,
-    padding: 20,
+    borderRadius: 20,
+    padding: 22,
+    width: '100%',
+    maxWidth: 460,
+    alignSelf: 'center',
   },
   title: {
     fontSize: 17,

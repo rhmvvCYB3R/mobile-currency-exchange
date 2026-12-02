@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Polyline, Line } from 'react-native-svg';
 import { colors } from '../theme';
 import { HistoricalRatePoint } from '../types/api';
@@ -10,7 +10,9 @@ interface Props {
   height?: number;
 }
 
-export function RateChart({ points, width = 300, height = 140 }: Props) {
+export function RateChart({ points, width: propWidth, height = 140 }: Props) {
+  const { width: screenWidth } = useWindowDimensions();
+  const width = propWidth ?? Math.max(240, Math.min(screenWidth - 64, 420));
   if (points.length < 2) {
     return (
       <View style={[styles.empty, { height }]}>

@@ -21,6 +21,18 @@ export const en = {
     english: 'English',
     polish: 'Polski',
   },
+  pwa: {
+    title: 'Install KIYU NBP as an App',
+    descPrompt: 'Add KIYU NBP to your home screen for quick full-screen access.',
+    descIos: 'On iPhone/iPad: tap Share (↑) → Add to Home Screen.',
+    descManual: 'Open your browser menu → Install App / Add to Home Screen.',
+    installBtn: 'Install',
+    howToBtn: 'How to',
+    iosStepsTitle: 'Install on iOS / Mobile',
+    iosStepsBody: '1. Tap the Share button (↑) in Safari.\n2. Scroll down and select "Add to Home Screen".\n3. Tap "Add" — KIYU NBP will appear on your home screen.',
+    manualStepsBody: 'Open your browser menu (⋮ or ⋯) and tap "Install app" or "Add to Home Screen".',
+    installedToast: 'KIYU NBP is ready to install!',
+  },
   tabs: {
     wallet: 'Home',
     rates: 'Rates',
