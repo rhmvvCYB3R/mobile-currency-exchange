@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KIYU NBP — Lab 15 / M4 Presentation</title>
+  <style>
+    :root {
+      --bg: #F4F5F7;
+      --card: #FFFFFF;
+      --obsidian: #14171F;
+      --blue: #0075EB;
+      --green: #00A86B;
+      --text: #191C1F;
+      --muted: #6B7280;
+      --border: #E5E7EB;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--obsidian);
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .deck {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+    }
+    .slide {
+      display: none;
+      width: 100%;
+      max-width: 1080px;
+      min-height: 600px;
+      background: var(--card);
+      border-radius: 28px;
+      padding: 44px 52px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .slide.active { display: flex; }
+    .slide.hero {
+      background: linear-gradient(135deg, #14171F 0%, #1C2438 100%);
+      color: #FFFFFF;
+    }
+    .pill {
+      display: inline-block;
+      background: rgba(0, 117, 235, 0.14);
+      color: var(--blue);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 6px 14px;
+      border-radius: 999px;
+      letter-spacing: 0.5px;
+      margin-bottom: 14px;
+    }
+    .hero .pill { background: rgba(0, 117, 235, 0.3); color: #93C5FD; }
+    h1 { font-size: 42px; font-weight: 800; line-height: 1.15; margin-bottom: 12px; }
+    h2 { font-size: 30px; font-weight: 800; margin-bottom: 20px; color: var(--obsidian); }
+    p.lead { font-size: 18px; color: #CBD5E1; line-height: 1.5; max-width: 760px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 8px; }
+    .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 8px; }
+    .box {
+      background: var(--bg);
+      border-radius: 18px;
+      padding: 20px;
+      border: 1px solid var(--border);
+    }
+    .box h3 { font-size: 16px; font-weight: 800; margin-bottom: 8px; color: var(--obsidian); }
+    .box p, .box li { font-size: 14px; color: #374151; line-height: 1.55; }
+    ul { padding-left: 18px; }
+    li { margin-bottom: 6px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 6px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 12px; text-transform: uppercase; }
+    code { background: #EEF2FF; color: #1E40AF; padding: 2px 6px; border-radius: 6px; font-size: 13px; }
+    pre {
+      background: #0F172A;
+      color: #E2E8F0;
+      padding: 16px;
+      border-radius: 14px;
+      font-size: 12.5px;
+      overflow-x: auto;
+      line-height: 1.45;
+    }
+    .meta-grid { display: grid; grid-template-columns: repeat(2, minmax(220px, 1fr)); gap: 14px; margin-top: 28px; }
+    .meta-item { background: rgba(255,255,255,0.08); border-radius: 14px; padding: 14px 18px; }
+    .meta-label { font-size: 11px; color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.5px; }
+    .meta-val { font-size: 16px; font-weight: 700; color: #FFFFFF; margin-top: 4px; }
+    .footer-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 28px;
+      color: #9CA3AF;
+      font-size: 13px;
+    }
+    .controls { display: flex; gap: 10px; align-items: center; }
+    button {
+      background: #232938;
+      color: #FFFFFF;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:hover { background: var(--blue); }
+    .slide-foot { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 16px; }
+    .hero .slide-foot { color: #9CA3AF; }
+    @media print {
+      body { background: #FFFFFF; height: auto; overflow: visible; }
+      .deck { display: block; padding: 0; }
+      .slide { display: flex !important; box-shadow: none; page-break-after: always; min-height: 92vh; border-radius: 0; }
+      .footer-bar { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="deck">
+    <!-- Slide 1 -->
+    <section class="slide hero active">
+      <div>
+        <span class="pill">LAB 15 · M4 FINAL PRESENTATION</span>
+        <h1>KIYU NBP<br/>Mobile Currency Exchange System</h1>
+        <p class="lead">
+          Project A — An integrated mobile client, authoritative Spring Boot REST service, and PostgreSQL database
+          with live NBP exchange rates and resilience to unreliable mobile connectivity.
+        </p>
+        <div class="meta-grid">
+          <div class="meta-item"><div class="meta-label">Authors</div><div class="meta-val">Stoychev Kirilo &amp; Rahimov Yusif</div></div>
+          <div class="meta-item"><div class="meta-label">Supervisor</div><div class="meta-val">Marcin Kacprowicz (UV)</div></div>
+          <div class="meta-item"><div class="meta-label">Subject</div><div class="meta-val">Networking Issues in Mobile Systems</div></div>
+          <div class="meta-item"><div class="meta-label">Live Endpoint</div><div class="meta-val">https://kiyu-exchanger.store</div></div>
+        </div>
+      </div>
+      <div class="slide-foot"><span>Project A · 15 Laboratory Meetings</span><span>Slide 1 / 8</span></div>
+    </section>
+
+    <!-- Slide 2 -->
+    <section class="slide">
+      <div>
+        <span class="pill">GOAL &amp; REQUIREMENTS</span>
+        <h2>Project Scope &amp; Authoritative Boundary</h2>
+        <div class="grid2">
+          <div class="box">
+            <h3>Core User Capabilities</h3>
+            <ul>
+              <li>JWT Registration &amp; Sign In (<code>BCrypt</code> password hashing)</li>
+              <li><strong>Simulated Virtual Funding:</strong> PLN top-ups explicitly marked as simulated (<code>is_simulated = true</code>)</li>
+              <li>Live &amp; Historical <strong>NBP API</strong> rates (Tables A &amp; C, 7D/30D/90D charts)</li>
+              <li>Currency Buy &amp; Sell, Multi-Currency Wallets &amp; Activity Ledger</li>
+              <li>Bilingual UI: <strong>English (default)</strong> &amp; <strong>Polish (PL)</strong></li>
+            </ul>
+          </div>
+          <div class="box">
+            <h3>Shared Boundary Guarantees</h3>
+            <ul>
+              <li>Mobile client <strong>never</strong> submits exchange rates or balance deltas</li>
+              <li>Backend resolves authoritative NBP rate and validates balances</li>
+              <li>All balance updates execute inside ACID <code>@Transactional</code> blocks</li>
+              <li>Not a screen prototype: full mobile–service–PostgreSQL integration</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot"><span>KIYU NBP · Conceptual &amp; Functional Coverage</span><span>Slide 2 / 8</span></div>
+    </section>
+
+    <!-- Slide 3 -->
+    <section class="slide">
+      <div>
+        <span class="pill">ARCHITECTURE</span>
+        <h2>Three-Tier Stack &amp; Deployment Topology</h2>
+        <div class="grid3">
+          <div class="box">
+            <h3>Mobile / PWA Client</h3>
+            <p>React Native + TypeScript + Expo SDK 52. Runs as Android <code>.apk</code>, Expo Go, iOS/Android PWA, and responsive desktop web.</p>
+          </div>
+          <div class="box">
+            <h3>Spring Boot Service</h3>
+            <p>Java 21, Spring Web, Security (JWT), JPA, Flyway. Integrates NBP Web API via bounded-timeout <code>RestClient</code>.</p>
+          </div>
+          <div class="box">
+            <h3>PostgreSQL + Edge</h3>
+            <p>PostgreSQL 17 with <code>NUMERIC(19,4)</code> precision, Podman containers, Nginx proxy, and Cloudflare HTTPS Tunnel.</p>
+          </div>
+        </div>
+        <div class="box" style="margin-top: 18px;">
+          <h3>Logical Request Path</h3>
+          <p><code>Mobile / PWA</code> → <code>Cloudflare HTTPS (kiyu-exchanger.store)</code> → <code>Nginx (:80)</code> → <code>Spring Boot (:8080)</code> → <code>PostgreSQL (:5432)</code> &amp; <code>api.nbp.pl</code></p>
+        </div>
+      </div>
+      <div class="slide-foot"><span>KIYU NBP · System Architecture</span><span>Slide 3 / 8</span></div>
+    </section>
+
+    <!-- Slide 4 -->
+    <section class="slide">
+      <div>
+        <span class="pill">CONSISTENCY</span>
+        <h2>Authoritative Server Record &amp; Database Integrity</h2>
+        <table>
+          <thead><tr><th>Mechanism</th><th>Implementation</th><th>Guarantee</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Row-Level Locking</strong></td><td><code>@Lock(LockModeType.PESSIMISTIC_WRITE)</code></td><td>Serializes concurrent trades per user in deterministic wallet order (PLN → foreign)</td></tr>
+            <tr><td><strong>Fixed-Point Math</strong></td><td><code>NUMERIC(19,4)</code> amounts / <code>NUMERIC(19,6)</code> rates</td><td>Zero floating-point rounding drift</td></tr>
+            <tr><td><strong>DB Constraints</strong></td><td><code>CHECK (balance &gt;= 0)</code>, <code>UNIQUE (user_id, currency_code)</code></td><td>Database rejects negative balances or duplicate currency wallets</td></tr>
+            <tr><td><strong>Schema Versioning</strong></td><td>Flyway <code>V1__init_schema.sql</code> + <code>ddl-auto: validate</code></td><td>Reproducible schema across local, Docker/Podman, and test environments</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="slide-foot"><span>KIYU NBP · Data Consistency</span><span>Slide 4 / 8</span></div>
+    </section>
+
+    <!-- Slide 5 -->
+    <section class="slide">
+      <div>
+        <span class="pill">UNRELIABLE NETWORKING</span>
+        <h2>Loss, Delay, Offline View &amp; Reconnection</h2>
+        <div class="grid2">
+          <div class="box">
+            <h3>Mobile Client Resilience</h3>
+            <ul>
+              <li><strong>Connectivity Detection:</strong> <code>NetInfo</code> displays live <code>OfflineBanner</code></li>
+              <li><strong>Offline Cache:</strong> <code>AsyncStorage</code> stores latest NBP rates, wallets, and history with timestamps</li>
+              <li><strong>Timeouts:</strong> <code>AbortController</code> aborts requests after 10 s (<code>NETWORK_TIMEOUT</code>)</li>
+              <li><strong>Auto-Sync:</strong> Reconnection refreshes rates and account state automatically</li>
+            </ul>
+          </div>
+          <div class="box">
+            <h3>Backend NBP Fault Tolerance</h3>
+            <ul>
+              <li><code>RestClient</code> enforces 5 s connect / 8 s read timeouts against <code>api.nbp.pl</code></li>
+              <li>Successful fetches persist snapshots in <code>exchange_rates_cache</code></li>
+              <li>If NBP times out, backend returns cached rates with <code>source: NBP_CACHE_FALLBACK</code> and <code>stale: true</code></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot"><span>KIYU NBP · Connectivity Handling</span><span>Slide 5 / 8</span></div>
+    </section>
+
+    <!-- Slide 6 -->
+    <section class="slide">
+      <div>
+        <span class="pill">SAFE REPETITION</span>
+        <h2>Idempotency-Key Protection on Mutations</h2>
+        <div class="grid2">
+          <div class="box">
+            <h3>Protocol Flow</h3>
+            <ul>
+              <li>Client generates UUID <code>Idempotency-Key</code> and persists <code>PendingIdempotentAction</code> before POST</li>
+              <li>On timeout/drop, <code>PendingRetryCard</code> lets the user tap <strong>Retry Safely</strong> with the same key</li>
+              <li>Backend checks <code>(user_id, idempotency_key, endpoint)</code> + SHA-256 <code>request_hash</code></li>
+              <li>Same payload → replays stored <code>200 OK</code>; different payload → <code>409 Conflict</code></li>
+            </ul>
+          </div>
+          <div class="box">
+            <h3>Live PostgreSQL Recovery Proof (2026-12-03)</h3>
+            <pre>currency_code | balance  | version
+--------------+----------+---------
+EUR           |  50.0000 |       1
+PLN           | 776.7400 |       2
+
+id | type             | source  | target   | key
+---+------------------+---------+----------+------------------
+42 | SIMULATED_TOP_UP | 1000.00 | 1000.00  | m4-topup-uuid-0001
+43 | BUY              |  223.26 |   50.00  | m4-buy-uuid-0001</pre>
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot"><span>KIYU NBP · Idempotency Verification</span><span>Slide 6 / 8</span></div>
+    </section>
+
+    <!-- Slide 7 -->
+    <section class="slide">
+      <div>
+        <span class="pill">VERIFICATION</span>
+        <h2>Automated Tests &amp; Live Demonstration Path</h2>
+        <div class="grid2">
+          <div class="box">
+            <h3>Automated Test Results</h3>
+            <ul>
+              <li><strong>Backend (<code>./mvnw test</code>):</strong> 3/3 integration tests passed (H2 PostgreSQL mode + Flyway + MockMvc) covering JWT auth, simulated top-up, idempotency replay &amp; <code>409</code>, buy/sell <code>422</code> checks, and NBP cache fallback.</li>
+              <li><strong>Mobile (<code>npm run typecheck &amp;&amp; npm test</code>):</strong> 0 TypeScript errors; 5/5 Jest tests passed (EN/PL parity, error localization, trade math, UUID v4 keys).</li>
+            </ul>
+          </div>
+          <div class="box">
+            <h3>Live Demo Script (Lab 15)</h3>
+            <ul>
+              <li>1. Register &amp; switch EN/PL on <code>kiyu-exchanger.store</code></li>
+              <li>2. Credit simulated 1,000 PLN + inspect KIYU NBP Virtual Card</li>
+              <li>3. Browse live NBP rates &amp; 30D EUR chart; buy/sell EUR</li>
+              <li>4. Simulate network outage → inspect offline cache &amp; <strong>Retry Safely</strong> recovery</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot"><span>KIYU NBP · Evidence for M4</span><span>Slide 7 / 8</span></div>
+    </section>
+
+    <!-- Slide 8 -->
+    <section class="slide">
+      <div>
+        <span class="pill">LIMITATIONS &amp; EXTENSIONS</span>
+        <h2>System Limitations &amp; Future Work</h2>
+        <div class="grid2">
+          <div class="box">
+            <h3>Current Limitations</h3>
+            <ul>
+              <li>Virtual simulated funds only (no real payment processor)</li>
+              <li>Table-A-only currencies derive ±1% buy/sell spread from mid rate</li>
+              <li>Historical charts require active backend/NBP connectivity</li>
+              <li>Public HTTPS URL requires the self-hosted Podman computer to remain online</li>
+            </ul>
+          </div>
+          <div class="box">
+            <h3>Future Extensions</h3>
+            <ul>
+              <li>Limit / target-rate automatic currency orders</li>
+              <li>Biometric unlock (<code>expo-local-authentication</code>)</li>
+              <li>Push rate-threshold alerts via Expo Notifications</li>
+              <li>Simulated peer-to-peer multi-currency transfers</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot"><span>Thank you · Stoychev Kirilo &amp; Rahimov Yusif</span><span>Slide 8 / 8</span></div>
+    </section>
+  </div>
+
+  <div class="footer-bar">
+    <span>KIYU NBP · Use ← / → arrow keys or buttons to navigate (Ctrl+P to export PDF)</span>
+    <div class="controls">
+      <button onclick="move(-1)">← Prev</button>
+      <span id="counter">1 / 8</span>
+      <button onclick="move(1)">Next →</button>
+    </div>
+  </div>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    let idx = 0;
+    function show(next) {
+      idx = Math.max(0, Math.min(slides.length - 1, next));
+      slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+      document.getElementById('counter').textContent = (idx + 1) + ' / ' + slides.length;
+    }
+    function move(delta) { show(idx + delta); }
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ') move(1);
+      if (e.key === 'ArrowLeft') move(-1);
+    });
+  </script>
+</body>
+</html>

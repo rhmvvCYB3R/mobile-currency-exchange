@@ -104,7 +104,10 @@ flowchart LR
 ```text
 mobile-currency-exchange/
 ├── docs/
-│   ├── conceptual-design.md  # Project A scope, requirements, 15-lab plan
+│   ├── conceptual-design.md  # Part 1: Conceptual Design (template filled for Marcin Kacprowicz)
+│   ├── final-report.md       # Lab 15 / M4 Final Report + live DB/network recovery evidence
+│   ├── user-manual.md        # Short User Manual (PWA, mobile, offline & safe retry)
+│   ├── presentation.md       # M4 Slide Deck outline (plus interactive presentation.html)
 │   ├── architecture.md       # Component & idempotent trade sequence diagrams, API contract
 │   ├── database-schema.md    # Entity-Relationship diagram & precision rules
 │   ├── schema.sql            # PostgreSQL reference DDL
@@ -115,6 +118,13 @@ mobile-currency-exchange/
 ├── .env.example              # Environment variable template
 └── README.md                 # Project overview, compliance, setup & demonstration guide
 ```
+
+### M4 Deliverables & Documentation Links
+* [Conceptual Design (Part 1)](docs/conceptual-design.md)
+* [Final Report & Recovery Evidence (M4)](docs/final-report.md)
+* [Short User Manual](docs/user-manual.md)
+* [Presentation Outline](docs/presentation.md) & [Interactive HTML Slides](docs/presentation.html)
+* [System Architecture](docs/architecture.md) & [Database Schema](docs/database-schema.md)
 
 ---
 
