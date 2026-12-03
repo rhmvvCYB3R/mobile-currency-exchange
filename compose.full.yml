@@ -49,7 +49,9 @@ services:
     restart: unless-stopped
     depends_on:
       - web
-    command: tunnel --no-autoupdate --url http://mce-web:80
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?Set CLOUDFLARE_TUNNEL_TOKEN in .env}
+    command: tunnel --no-autoupdate run
 
 volumes:
   postgres_data:

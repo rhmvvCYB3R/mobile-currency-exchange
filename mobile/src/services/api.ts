@@ -35,6 +35,9 @@ export function getDefaultApiUrl(): string {
       return origin;
     }
   }
+  if (typeof __DEV__ !== 'undefined' && !__DEV__) {
+    return 'https://kiyu-exchanger.store';
+  }
   if (Platform.OS === 'android') {
     return 'http://10.0.2.2:8080';
   }
