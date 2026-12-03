@@ -103,6 +103,11 @@ flowchart LR
 ### Repository Structure
 ```text
 mobile-currency-exchange/
+├── milestones/               # Course milestone deliverables structured for Moodle submission
+│   ├── m1/                   # Week 04: M1_Design_Report.pdf, editable .mmd UML/ERD, API & failure scenarios
+│   ├── m2/                   # Week 08: M2_Prototype_Report.pdf/.md (prototype, DB, auth, NBP substitute)
+│   ├── m3/                   # Week 13: M3_Resilience_Report.pdf/.md + reproducible verify-resilience.sh
+│   └── m4/                   # Week 15: M4_Final_Report.pdf, User_Manual.pdf, Presentation.pdf/.html, Demo Checklist
 ├── docs/
 │   ├── conceptual-design.md  # Part 1: Conceptual Design (template filled for Marcin Kacprowicz)
 │   ├── final-report.md       # Lab 15 / M4 Final Report + live DB/network recovery evidence
@@ -119,7 +124,13 @@ mobile-currency-exchange/
 └── README.md                 # Project overview, compliance, setup & demonstration guide
 ```
 
-### M4 Deliverables & Documentation Links
+### Course Milestones (`milestones/m1` – `m4`)
+* **M1 (Week 04 — Analysis & Design):** [M1_Design_Report.pdf](milestones/m1/M1_Design_Report.pdf), [Editable UML/ERD Diagrams](milestones/m1/diagrams/), [API Contract](milestones/m1/api-contract.md), [Network-Failure Scenarios](milestones/m1/network-failure-scenarios.md)
+* **M2 (Week 08 — Prototype):** [M2_Prototype_Report.pdf](milestones/m2/M2_Prototype_Report.pdf) / [Markdown](milestones/m2/M2_Prototype_Report.md)
+* **M3 (Week 13 — Network Resilience):** [M3_Resilience_Report.pdf](milestones/m3/M3_Resilience_Report.pdf) / [Markdown](milestones/m3/M3_Resilience_Report.md), [verify-resilience.sh](milestones/m3/verify-resilience.sh)
+* **M4 (Week 15 — Final System):** [M4_Final_Report.pdf](milestones/m4/M4_Final_Report.pdf), [User_Manual.pdf](milestones/m4/User_Manual.pdf), [Presentation.pdf](milestones/m4/Presentation.pdf) / [Interactive HTML](milestones/m4/Presentation.html), [Live_Demo_Checklist.md](milestones/m4/Live_Demo_Checklist.md)
+
+### Source Documentation Links
 * [Conceptual Design (Part 1)](docs/conceptual-design.md)
 * [Final Report & Recovery Evidence (M4)](docs/final-report.md)
 * [Short User Manual](docs/user-manual.md)

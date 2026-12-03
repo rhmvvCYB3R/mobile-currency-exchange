@@ -1,0 +1,14 @@
+# M1 — Network-Failure Scenarios
+
+**Project:** KIYU NBP — Mobile Currency Exchange System (Project A)  
+**Authors:** Stoychev Kirilo, Rahimov Yusif | **Supervisor:** Marcin Kacprowicz (UV)
+
+| ID | Network Failure Scenario | Expected Mobile Behaviour | Expected Server & Database Behaviour |
+|---|---|---|---|
+| **NF-1** | **Device goes completely offline before opening Rates or Home** | `NetInfo` triggers `OfflineBanner`; `AsyncStorage` serves cached NBP rates, wallets, and activity with `cachedAt` timestamp. Buy/Sell/Top-Up submissions are blocked locally with localized offline notice. | No server calls arrive; PostgreSQL remains untouched and consistent. |
+| **NF-2** | **High latency / stalled connection (>10 s) during `POST /api/exchange/buy` or `top-up`** | `AbortController` cancels request at 10 s (`NETWORK_TIMEOUT`); `PendingIdempotentAction` (with UUID `Idempotency-Key`) stays saved in `AsyncStorage`, and `PendingRetryCard` displays **Retry Safely**. | Either the request never reached Spring Boot, or completed atomically and recorded `(user_id, idempotency_key, endpoint)` in `idempotency_records`. |
+| **NF-3** | **User taps "Retry Safely" after uncertain outcome** | Re-sends exact same JSON body and exact same `Idempotency-Key` header; clears pending action upon receiving definitive `200 OK` or `4xx` validation error. | `IdempotencyService` matches `(user_id, key, endpoint)` and SHA-256 `request_hash`, returning the stored `200 OK` receipt without modifying `wallets` or inserting a duplicate `transactions` row. |
+| **NF-4** | **Client accidentally reuses an `Idempotency-Key` with a different amount or currency** | Displays localized `IDEMPOTENCY_CONFLICT` error and clears/resets invalid key. | `IdempotencyService` detects SHA-256 `request_hash` mismatch and rejects with `HTTP 409 Conflict`. |
+| **NF-5** | **National Bank of Poland (`api.nbp.pl`) times out or returns 5xx** | Displays `staleBanner` (`Showing cached NBP rates while NBP API is temporarily unreachable`). | `NbpApiClient` aborts after 5 s connect / 8 s read timeout; `RateService` falls back to `exchange_rates_cache` in PostgreSQL with `source: NBP_CACHE_FALLBACK` and `stale: true`. |
+| **NF-6** | **Device reconnects after offline period** | `NetworkContext` and `AuthContext` detect `isOnline === true` and trigger background sync (`refreshRates` + `refreshAccountData`). | Returns authoritative live/cached rates, wallet balances, and transaction history for the authenticated JWT user. |
+| **NF-7** | **Concurrent double-tap / parallel trade requests** | `submitting` state disables button during in-flight call; each distinct action gets a unique `Idempotency-Key`. | `@Transactional` + `PESSIMISTIC_WRITE` (`SELECT ... FOR UPDATE`) serializes wallet balance updates in deterministic order (`PLN` then foreign currency), preventing negative balances. |

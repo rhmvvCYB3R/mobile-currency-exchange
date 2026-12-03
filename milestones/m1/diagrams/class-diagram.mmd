@@ -1,0 +1,101 @@
+classDiagram
+    class User {
+        +Long id
+        +String email
+        +String fullName
+        +String passwordHash
+        +Instant createdAt
+    }
+
+    class Wallet {
+        +Long id
+        +String currencyCode
+        +BigDecimal balance
+        +Long version
+        +Instant updatedAt
+    }
+
+    class Transaction {
+        +Long id
+        +TransactionType type
+        +String sourceCurrency
+        +String targetCurrency
+        +BigDecimal sourceAmount
+        +BigDecimal targetAmount
+        +BigDecimal exchangeRate
+        +String rateTable
+        +LocalDate rateEffectiveDate
+        +boolean simulated
+        +TransactionStatus status
+        +String idempotencyKey
+        +Instant createdAt
+    }
+
+    class CachedExchangeRate {
+        +Long id
+        +String currencyCode
+        +String currencyName
+        +String tableType
+        +BigDecimal midRate
+        +BigDecimal bidRate
+        +BigDecimal askRate
+        +LocalDate effectiveDate
+        +Instant fetchedAt
+    }
+
+    class IdempotencyRecord {
+        +Long id
+        +String idempotencyKey
+        +String endpoint
+        +String requestHash
+        +int responseStatus
+        +String responseBody
+        +Instant createdAt
+    }
+
+    class AuthService {
+        +register(RegisterRequest) AuthResponse
+        +login(LoginRequest) AuthResponse
+        +getProfile(Long userId) UserProfileResponse
+    }
+
+    class WalletService {
+        +getUserWallets(Long userId) List~WalletResponse~
+        +topUpSimulated(Long userId, SimulatedTopUpRequest, String key) TopUpResponse
+    }
+
+    class ExchangeService {
+        +buyCurrency(Long userId, TradeRequest, String key) TradeResponse
+        +sellCurrency(Long userId, TradeRequest, String key) TradeResponse
+    }
+
+    class RateService {
+        +getCurrentRates(boolean forceRefresh) CurrentRatesResponse
+        +getAuthoritativeRate(String code) ExchangeRateItem
+        +getRateHistory(String code, int days) RateHistoryResponse
+    }
+
+    class NbpApiClient {
+        +fetchCurrentRates() List~ExchangeRateItem~
+        +fetchRateHistory(String code, int days) NbpHistoryPayload
+    }
+
+    class IdempotencyService {
+        +validateKey(String key) String
+        +findExistingResponse(...) Optional~T~
+        +saveRecord(...) void
+    }
+
+    User "1" --> "1..*" Wallet : owns
+    User "1" --> "0..*" Transaction : initiates
+    User "1" --> "0..*" IdempotencyRecord : scopes
+    AuthService --> User
+    WalletService --> Wallet
+    WalletService --> Transaction
+    WalletService --> IdempotencyService
+    ExchangeService --> Wallet
+    ExchangeService --> Transaction
+    ExchangeService --> RateService
+    ExchangeService --> IdempotencyService
+    RateService --> NbpApiClient
+    RateService --> CachedExchangeRate

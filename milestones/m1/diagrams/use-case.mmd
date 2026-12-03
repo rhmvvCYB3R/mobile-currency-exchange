@@ -1,0 +1,30 @@
+flowchart LR
+    User(["Mobile User"])
+    NBP(["NBP Web API (api.nbp.pl)"])
+
+    subgraph System["KIYU NBP — Mobile Currency Exchange System"]
+        UC1(["UC1: Register & Sign In (JWT)"])
+        UC2(["UC2: Add Simulated PLN Funds"])
+        UC3(["UC3: View Current Exchange Rates"])
+        UC4(["UC4: View Historical Rate Charts"])
+        UC5(["UC5: Buy Foreign Currency"])
+        UC6(["UC6: Sell Foreign Currency"])
+        UC7(["UC7: View Wallets & Activity Ledger"])
+        UC8(["UC8: Retry Pending Request (Idempotency-Key)"])
+        UC9(["UC9: Switch Language (EN / PL)"])
+    end
+
+    User --> UC1
+    User --> UC2
+    User --> UC3
+    User --> UC4
+    User --> UC5
+    User --> UC6
+    User --> UC7
+    User --> UC8
+    User --> UC9
+
+    UC3 -.-> NBP
+    UC4 -.-> NBP
+    UC5 -.-> UC3
+    UC6 -.-> UC3

@@ -1,0 +1,16 @@
+flowchart LR
+    Mobile["React Native Mobile / PWA Client"]
+    LocalCache["AsyncStorage + NetInfo Monitor"]
+    Proxy["Nginx Reverse Proxy (:80) + Cloudflare Tunnel (HTTPS)"]
+    API["Spring Boot REST Service (:8080)"]
+    Security["Spring Security + JWT Filter"]
+    DB[("PostgreSQL 17 + Flyway")]
+    NBP["NBP Web API (api.nbp.pl)"]
+
+    Mobile --- LocalCache
+    Mobile -- "HTTPS REST + Bearer JWT + Idempotency-Key" --> Proxy
+    Proxy -- "/* static web" --> Mobile
+    Proxy -- "/api/*" --> Security
+    Security --> API
+    API -- "JPA + Pessimistic Row Locks" --> DB
+    API -- "RestClient (5s/8s Timeouts + DB Fallback)" --> NBP
