@@ -123,6 +123,11 @@ export const pl: TranslationDict = {
     offlineBlocked: 'Brak połączenia. Połącz się z siecią, aby wykonać wymianę.',
     timeoutWarning: 'Przekroczono czas połączenia. Użyj „Ponów bezpiecznie” z tym samym kluczem.',
     invalidAmount: 'Wprowadź poprawną kwotę większą od 0.',
+    ratesLoading: 'Ładowanie bieżących kursów NBP...',
+    ratesMissing: 'Brak kursów wymiany. Kliknij, aby odświeżyć kursy NBP.',
+    insufficientPlnPreview: 'Niewystarczające saldo PLN dla tej kwoty.',
+    insufficientForeignPreview: 'Niewystarczające saldo w tej walucie.',
+    maxBtn: 'Maks.',
   },
   transactions: {
     title: 'Aktywność',

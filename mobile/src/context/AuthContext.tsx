@@ -1,8 +1,9 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { api, ApiClientError } from '../services/api';
 import { storage } from '../services/storage';
 import {
   PendingIdempotentAction,
+  TradeResponse,
   TransactionRecord,
   UserProfile,
   Wallet,
@@ -27,7 +28,7 @@ interface AuthContextValue {
     currencyCode: string,
     foreignAmount: number,
     existingKey?: string
-  ) => Promise<void>;
+  ) => Promise<TradeResponse>;
   retryPendingAction: () => Promise<void>;
   dismissPendingAction: () => Promise<void>;
 }
@@ -35,13 +36,14 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const { apiUrl, isOnline } = useNetwork();
+  const { apiUrl, isOnline, ratesBundle, refreshRates } = useNetwork();
   const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<UserProfile | null>(null);
   const [bootstrapping, setBootstrapping] = useState<boolean>(true);
   const [wallets, setWallets] = useState<Wallet[]>([]);
   const [transactions, setTransactions] = useState<TransactionRecord[]>([]);
   const [pendingAction, setPendingAction] = useState<PendingIdempotentAction | null>(null);
+  const skipNextAutoRefreshTokenRef = useRef<string | null>(null);
 
   const refreshAccountData = useCallback(
     async (overrideToken?: string) => {
@@ -94,24 +96,39 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (token && isOnline) {
+      if (skipNextAutoRefreshTokenRef.current === token) {
+        skipNextAutoRefreshTokenRef.current = null;
+        return;
+      }
       refreshAccountData(token);
+      if (!ratesBundle?.data?.rates?.length) {
+        refreshRates(false);
+      }
     }
-  }, [token, isOnline, refreshAccountData]);
+  }, [token, isOnline, refreshAccountData, ratesBundle, refreshRates]);
 
   const login = async (email: string, password: string) => {
     const res = await api.login(apiUrl, email, password);
     await storage.setAuth(res.token, res.user);
+    skipNextAutoRefreshTokenRef.current = res.token;
     setToken(res.token);
     setUser(res.user);
-    await refreshAccountData(res.token);
+    await Promise.all([
+      refreshAccountData(res.token),
+      ratesBundle?.data?.rates?.length ? Promise.resolve() : refreshRates(false),
+    ]);
   };
 
   const register = async (email: string, fullName: string, password: string) => {
     const res = await api.register(apiUrl, email, fullName, password);
     await storage.setAuth(res.token, res.user);
+    skipNextAutoRefreshTokenRef.current = res.token;
     setToken(res.token);
     setUser(res.user);
-    await refreshAccountData(res.token);
+    await Promise.all([
+      refreshAccountData(res.token),
+      ratesBundle?.data?.rates?.length ? Promise.resolve() : refreshRates(false),
+    ]);
   };
 
   const logout = async () => {
@@ -160,7 +177,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     currencyCode: string,
     foreignAmount: number,
     existingKey?: string
-  ): Promise<void> => {
+  ): Promise<TradeResponse> => {
     if (!token) throw new ApiClientError('UNAUTHORIZED', 'Not authenticated', 401);
     const idempotencyKey = existingKey ?? generateIdempotencyKey();
     const pending: PendingIdempotentAction = {
@@ -185,6 +202,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await storage.saveTransactionsCache(txs);
       setPendingAction(null);
       await storage.setPendingAction(null);
+      return res;
     } catch (err) {
       if (err instanceof ApiClientError && !err.isConnectivityError && err.status >= 400 && err.status < 500) {
         setPendingAction(null);

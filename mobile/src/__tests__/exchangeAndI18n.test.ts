@@ -1,5 +1,5 @@
 import { translateError, translations } from '../i18n';
-import { estimatePlnTradeCost, estimateTotalPortfolioPln } from '../utils/exchangeCalc';
+import { estimatePlnTradeCost, estimateTotalPortfolioPln, parseAmountInput } from '../utils/exchangeCalc';
 import { generateIdempotencyKey } from '../utils/uuid';
 import { ExchangeRateItem, Wallet } from '../types/api';
 
@@ -43,6 +43,20 @@ describe('Exchange calculations and idempotency keys', () => {
       appliedRate: 4.25,
       plnAmount: 425,
     });
+    expect(estimatePlnTradeCost('SELL', 0, eurRate)).toEqual({
+      appliedRate: 4.25,
+      plnAmount: 0,
+    });
+    expect(estimatePlnTradeCost('SELL', 100, undefined)).toEqual({
+      appliedRate: 0,
+      plnAmount: 0,
+    });
+  });
+
+  it('parses localized decimal amounts cleanly', () => {
+    expect(parseAmountInput('100,50')).toBeCloseTo(100.5, 4);
+    expect(parseAmountInput(' 1 250.25 ')).toBeCloseTo(1250.25, 4);
+    expect(Number.isNaN(parseAmountInput(''))).toBe(true);
   });
 
   it('calculates total portfolio value in PLN using mid rates', () => {

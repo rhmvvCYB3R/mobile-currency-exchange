@@ -1,5 +1,5 @@
 import NetInfo from '@react-native-community/netinfo';
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { api, getDefaultApiUrl } from '../services/api';
 import { CachedRatesBundle, storage } from '../services/storage';
 import { CurrentRatesResponse } from '../types/api';
@@ -24,13 +24,16 @@ export function NetworkProvider({ children }: { children: React.ReactNode }) {
   const [backendReachable, setBackendReachable] = useState<boolean>(true);
   const [ratesBundle, setRatesBundle] = useState<CachedRatesBundle | null>(null);
   const [ratesLoading, setRatesLoading] = useState<boolean>(false);
+  const inFlightRefreshRef = useRef<Promise<void> | null>(null);
 
   useEffect(() => {
     storage.getApiUrl().then((saved) => {
       if (saved) setApiUrlState(saved);
     });
     storage.getRatesCache().then((cached) => {
-      if (cached) setRatesBundle(cached);
+      if (cached?.data?.rates?.length) {
+        setRatesBundle((prev) => prev ?? cached);
+      }
     });
 
     const unsubscribe = NetInfo.addEventListener((state) => {
@@ -53,21 +56,33 @@ export function NetworkProvider({ children }: { children: React.ReactNode }) {
 
   const refreshRates = useCallback(
     async (forceRefresh = false) => {
-      setRatesLoading(true);
-      try {
-        const data: CurrentRatesResponse = await api.getCurrentRates(apiUrl, forceRefresh);
-        const saved = await storage.saveRatesCache(data);
-        setRatesBundle(saved);
-        setBackendReachable(true);
-      } catch {
-        setBackendReachable(false);
-        const cached = await storage.getRatesCache();
-        if (cached) {
-          setRatesBundle(cached);
-        }
-      } finally {
-        setRatesLoading(false);
+      if (inFlightRefreshRef.current && !forceRefresh) {
+        return inFlightRefreshRef.current;
       }
+
+      const task = (async () => {
+        setRatesLoading(true);
+        try {
+          const data: CurrentRatesResponse = await api.getCurrentRates(apiUrl, forceRefresh);
+          if (Array.isArray(data.rates) && data.rates.length > 0) {
+            const saved = await storage.saveRatesCache(data);
+            setRatesBundle(saved);
+          }
+          setBackendReachable(true);
+        } catch {
+          setBackendReachable(false);
+          const cached = await storage.getRatesCache();
+          if (cached?.data?.rates?.length) {
+            setRatesBundle((prev) => prev ?? cached);
+          }
+        } finally {
+          setRatesLoading(false);
+          inFlightRefreshRef.current = null;
+        }
+      })();
+
+      inFlightRefreshRef.current = task;
+      return task;
     },
     [apiUrl]
   );
@@ -87,6 +102,9 @@ export function NetworkProvider({ children }: { children: React.ReactNode }) {
   const clearRatesCache = async () => {
     await storage.clearRatesCache();
     setRatesBundle(null);
+    if (isOnline) {
+      await refreshRates(false);
+    }
   };
 
   return (

@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -18,7 +18,12 @@ import { useLanguage } from '../context/LanguageContext';
 import { useNetwork } from '../context/NetworkContext';
 import { ApiClientError } from '../services/api';
 import { colors } from '../theme';
-import { estimatePlnTradeCost, formatMoney, formatRate } from '../utils/exchangeCalc';
+import {
+  estimatePlnTradeCost,
+  formatMoney,
+  formatRate,
+  parseAmountInput,
+} from '../utils/exchangeCalc';
 import { useResponsive } from '../utils/responsive';
 
 interface Props {
@@ -30,7 +35,7 @@ const POPULAR_CODES = ['EUR', 'USD', 'GBP', 'CHF', 'CZK', 'NOK'];
 
 export function ExchangeScreen({ initialCurrency, initialAction }: Props) {
   const { t, errMsg } = useLanguage();
-  const { isOnline, ratesBundle } = useNetwork();
+  const { isOnline, ratesBundle, ratesLoading, refreshRates } = useNetwork();
   const { wallets, executeTrade } = useAuth();
   const { isDesktop } = useResponsive();
 
@@ -41,6 +46,7 @@ export function ExchangeScreen({ initialCurrency, initialAction }: Props) {
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(
     null
   );
+  const autoFetchAttemptedRef = useRef(false);
 
   useEffect(() => {
     if (initialCurrency) setSelectedCurrency(initialCurrency);
@@ -51,18 +57,41 @@ export function ExchangeScreen({ initialCurrency, initialAction }: Props) {
   }, [initialAction]);
 
   const rates = ratesBundle?.data.rates ?? [];
-  const availableCodes = rates.length
-    ? rates
-        .filter((r) => POPULAR_CODES.includes(r.currencyCode) || r.currencyCode === selectedCurrency)
-        .map((r) => r.currencyCode)
-    : POPULAR_CODES;
+
+  useEffect(() => {
+    if (rates.length === 0 && isOnline && !ratesLoading && !autoFetchAttemptedRef.current) {
+      autoFetchAttemptedRef.current = true;
+      refreshRates(false);
+    }
+    if (rates.length > 0) {
+      autoFetchAttemptedRef.current = false;
+    }
+  }, [rates.length, isOnline, ratesLoading, refreshRates]);
+
+  const availableCodes = Array.from(
+    new Set([
+      ...(rates.length
+        ? POPULAR_CODES.filter((code) => rates.some((r) => r.currencyCode === code))
+        : POPULAR_CODES),
+      selectedCurrency,
+    ])
+  );
 
   const rateItem = rates.find((r) => r.currencyCode === selectedCurrency);
-  const parsedAmount = Number(amountInput.replace(',', '.'));
+  const parsedAmount = parseAmountInput(amountInput);
   const { appliedRate, plnAmount } = estimatePlnTradeCost(action, parsedAmount, rateItem);
+  const hasValidRate = Boolean(rateItem && appliedRate > 0);
 
-  const plnBalance = wallets.find((w) => w.currencyCode === 'PLN')?.balance ?? 0;
-  const foreignBalance = wallets.find((w) => w.currencyCode === selectedCurrency)?.balance ?? 0;
+  const plnBalance = Number(wallets.find((w) => w.currencyCode === 'PLN')?.balance ?? 0);
+  const foreignBalance = Number(
+    wallets.find((w) => w.currencyCode === selectedCurrency)?.balance ?? 0
+  );
+
+  const isBuy = action === 'BUY';
+  const hasPositiveAmount = Number.isFinite(parsedAmount) && parsedAmount > 0;
+  const insufficientBalance = isBuy
+    ? hasValidRate && hasPositiveAmount && plnAmount > plnBalance + 0.0001
+    : hasPositiveAmount && parsedAmount > foreignBalance + 0.0001;
 
   const showAlertIfNative = (title: string, message: string) => {
     if (Platform.OS !== 'web') {
@@ -70,10 +99,23 @@ export function ExchangeScreen({ initialCurrency, initialAction }: Props) {
     }
   };
 
+  const handleFillMax = () => {
+    setFeedback(null);
+    if (isBuy) {
+      if (!hasValidRate || plnBalance <= 0) return;
+      const maxForeign = Math.floor((plnBalance / appliedRate) * 100) / 100;
+      setAmountInput(maxForeign > 0 ? String(maxForeign) : '0');
+    } else {
+      if (foreignBalance <= 0) return;
+      const trimmed = Number(foreignBalance.toFixed(4));
+      setAmountInput(String(trimmed));
+    }
+  };
+
   const handleSubmit = async () => {
     setFeedback(null);
 
-    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+    if (!hasPositiveAmount) {
       setFeedback({ type: 'error', text: t.exchange.invalidAmount });
       showAlertIfNative(t.common.error, t.exchange.invalidAmount);
       return;
@@ -83,13 +125,20 @@ export function ExchangeScreen({ initialCurrency, initialAction }: Props) {
       showAlertIfNative(t.common.error, t.exchange.offlineBlocked);
       return;
     }
+    if (!hasValidRate) {
+      setFeedback({ type: 'error', text: t.exchange.ratesMissing });
+      refreshRates(true);
+      return;
+    }
 
     setSubmitting(true);
     try {
-      await executeTrade(action, selectedCurrency, parsedAmount);
+      const res = await executeTrade(action, selectedCurrency, parsedAmount);
+      const serverForeign = isBuy ? res.transaction.targetAmount : res.transaction.sourceAmount;
+      const serverPln = isBuy ? res.transaction.sourceAmount : res.transaction.targetAmount;
       const baseSuccess =
         action === 'BUY' ? t.exchange.tradeSuccessBuy : t.exchange.tradeSuccessSell;
-      const summary = `${baseSuccess} · ${formatMoney(parsedAmount, 2)} ${selectedCurrency} ↔ ${formatMoney(plnAmount, 2)} PLN`;
+      const summary = `${baseSuccess} · ${formatMoney(Number(serverForeign), 2)} ${selectedCurrency} ↔ ${formatMoney(Number(serverPln), 2)} PLN`;
       setFeedback({ type: 'success', text: summary });
       showAlertIfNative(t.common.success, summary);
     } catch (err) {
@@ -106,8 +155,6 @@ export function ExchangeScreen({ initialCurrency, initialAction }: Props) {
     }
   };
 
-  const isBuy = action === 'BUY';
-
   return (
     <ScrollView
       style={styles.container}
@@ -121,10 +168,27 @@ export function ExchangeScreen({ initialCurrency, initialAction }: Props) {
         <View style={styles.ratePill}>
           <Ionicons name="trending-up" size={13} color={colors.primary} />
           <Text style={styles.ratePillText}>
-            1 {selectedCurrency} = {formatRate(appliedRate)} PLN
+            1 {selectedCurrency} = {hasValidRate ? formatRate(appliedRate) : '—'} PLN
           </Text>
         </View>
       </View>
+
+      {!hasValidRate && (
+        <TouchableOpacity
+          style={styles.rateNoticeBox}
+          onPress={() => refreshRates(true)}
+          disabled={ratesLoading}
+        >
+          {ratesLoading ? (
+            <ActivityIndicator size="small" color={colors.primary} />
+          ) : (
+            <Ionicons name="refresh-circle" size={18} color={colors.primary} />
+          )}
+          <Text style={styles.rateNoticeText}>
+            {ratesLoading ? t.exchange.ratesLoading : t.exchange.ratesMissing}
+          </Text>
+        </TouchableOpacity>
+      )}
 
       {/* Revolut-style Buy / Sell segmented control */}
       <View style={styles.segmented}>
@@ -184,16 +248,25 @@ export function ExchangeScreen({ initialCurrency, initialAction }: Props) {
               <CurrencyBadge code={isBuy ? 'PLN' : selectedCurrency} size={28} />
               <Text style={styles.pairCode}>{isBuy ? 'PLN' : selectedCurrency}</Text>
             </View>
-            <Text style={styles.boxBalance}>
-              {isBuy
-                ? `${t.exchange.availablePln}: ${formatMoney(plnBalance, 2)} PLN`
-                : `${t.exchange.availableForeign}: ${formatMoney(foreignBalance, 2)} ${selectedCurrency}`}
-            </Text>
+            <View style={styles.balanceMetaRow}>
+              <Text style={styles.boxBalance}>
+                {isBuy
+                  ? `${t.exchange.availablePln}: ${formatMoney(plnBalance, 2)} PLN`
+                  : `${t.exchange.availableForeign}: ${formatMoney(foreignBalance, 2)} ${selectedCurrency}`}
+              </Text>
+              {(isBuy ? hasValidRate && plnBalance > 0 : foreignBalance > 0) && (
+                <TouchableOpacity style={styles.maxPill} onPress={handleFillMax}>
+                  <Text style={styles.maxPillText}>{t.exchange.maxBtn}</Text>
+                </TouchableOpacity>
+              )}
+            </View>
           </View>
 
           <View style={styles.boxRight}>
             {isBuy ? (
-              <Text style={styles.calculatedAmount}>-{formatMoney(plnAmount, 2)}</Text>
+              <Text style={styles.calculatedAmount}>
+                {hasValidRate ? `-${formatMoney(plnAmount, 2)}` : '—'}
+              </Text>
             ) : (
               <TextInput
                 style={styles.amountInput}
@@ -253,7 +326,7 @@ export function ExchangeScreen({ initialCurrency, initialAction }: Props) {
               />
             ) : (
               <Text style={[styles.calculatedAmount, { color: colors.accent }]}>
-                +{formatMoney(plnAmount, 2)}
+                {hasValidRate ? `+${formatMoney(plnAmount, 2)}` : '—'}
               </Text>
             )}
           </View>
@@ -264,12 +337,14 @@ export function ExchangeScreen({ initialCurrency, initialAction }: Props) {
         <View style={styles.metaRow}>
           <Text style={styles.metaLabel}>{t.exchange.appliedRate}</Text>
           <Text style={styles.metaValue}>
-            1 {selectedCurrency} = {formatRate(appliedRate)} PLN
+            1 {selectedCurrency} = {hasValidRate ? formatRate(appliedRate) : '—'} PLN
           </Text>
         </View>
         <View style={styles.metaRow}>
           <Text style={styles.metaLabel}>{t.exchange.estimatedTotalPln}</Text>
-          <Text style={styles.metaValue}>{formatMoney(plnAmount, 2)} PLN</Text>
+          <Text style={styles.metaValue}>
+            {hasValidRate ? `${formatMoney(plnAmount, 2)} PLN` : '— PLN'}
+          </Text>
         </View>
         <View style={styles.metaRow}>
           <Text style={styles.metaNote}>{t.exchange.serverAuthorityNote}</Text>
@@ -279,6 +354,15 @@ export function ExchangeScreen({ initialCurrency, initialAction }: Props) {
           <Text style={styles.idempText}>{t.exchange.idempotencyLabel}</Text>
         </View>
       </View>
+
+      {insufficientBalance && !feedback && (
+        <View style={styles.warnBox}>
+          <Ionicons name="warning-outline" size={17} color={colors.warningText} />
+          <Text style={styles.warnText}>
+            {isBuy ? t.exchange.insufficientPlnPreview : t.exchange.insufficientForeignPreview}
+          </Text>
+        </View>
+      )}
 
       {feedback && (
         <View
@@ -304,9 +388,12 @@ export function ExchangeScreen({ initialCurrency, initialAction }: Props) {
       )}
 
       <TouchableOpacity
-        style={[styles.submitBtn, (!isOnline || submitting) && styles.disabledBtn]}
+        style={[
+          styles.submitBtn,
+          (!isOnline || submitting || !hasValidRate) && styles.disabledBtn,
+        ]}
         onPress={handleSubmit}
-        disabled={submitting}
+        disabled={submitting || !hasValidRate}
       >
         {submitting ? (
           <ActivityIndicator color="#FFFFFF" />
@@ -446,10 +533,60 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: colors.dark,
   },
+  balanceMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
   boxBalance: {
     fontSize: 11,
     color: colors.textMuted,
     fontVariant: ['tabular-nums'],
+  },
+  maxPill: {
+    backgroundColor: colors.primaryLight,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 999,
+  },
+  maxPillText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: colors.primary,
+  },
+  rateNoticeBox: {
+    backgroundColor: colors.primaryLight,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  rateNoticeText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.primary,
+    flex: 1,
+  },
+  warnBox: {
+    backgroundColor: colors.warningBg,
+    borderWidth: 1,
+    borderColor: colors.warningBorder,
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  warnText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.warningText,
+    flex: 1,
   },
   boxRight: {
     minWidth: 100,

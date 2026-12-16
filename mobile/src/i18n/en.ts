@@ -121,6 +121,11 @@ export const en = {
     offlineBlocked: 'You are offline. Reconnect to submit an exchange.',
     timeoutWarning: 'Connection timed out. Use Retry Safely with the same Idempotency-Key.',
     invalidAmount: 'Enter a valid amount greater than 0.',
+    ratesLoading: 'Loading live NBP exchange rates...',
+    ratesMissing: 'Exchange rates are unavailable. Tap to reload NBP rates.',
+    insufficientPlnPreview: 'Insufficient PLN balance for this amount.',
+    insufficientForeignPreview: 'Insufficient balance in this currency.',
+    maxBtn: 'Max',
   },
   transactions: {
     title: 'Activity',

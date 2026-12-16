@@ -13,6 +13,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
 
 @Component
 public class NbpApiClient {
@@ -36,11 +37,26 @@ public class NbpApiClient {
     }
 
     public List<ExchangeRateItem> fetchCurrentRates() {
-        List<NbpTableResponse> tableAResponses = restClient.get()
-            .uri("/exchangerates/tables/A/?format=json")
-            .retrieve()
-            .body(new ParameterizedTypeReference<>() {});
+        CompletableFuture<List<NbpTableResponse>> tableAFuture = CompletableFuture.supplyAsync(() ->
+            restClient.get()
+                .uri("/exchangerates/tables/A/?format=json")
+                .retrieve()
+                .body(new ParameterizedTypeReference<>() {})
+        );
 
+        CompletableFuture<List<NbpTableResponse>> tableCFuture = CompletableFuture.supplyAsync(() -> {
+            try {
+                return restClient.get()
+                    .uri("/exchangerates/tables/C/?format=json")
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<>() {});
+            } catch (Exception ignored) {
+                // Table A mid rates remain available even if Table C temporarily fails
+                return List.of();
+            }
+        });
+
+        List<NbpTableResponse> tableAResponses = tableAFuture.join();
         if (tableAResponses == null || tableAResponses.isEmpty()) {
             throw new IllegalStateException("Empty NBP Table A response");
         }
@@ -50,20 +66,13 @@ public class NbpApiClient {
 
         Map<String, NbpRateEntry> tableCMap = new HashMap<>();
         LocalDate tableCDate = tableADate;
-        try {
-            List<NbpTableResponse> tableCResponses = restClient.get()
-                .uri("/exchangerates/tables/C/?format=json")
-                .retrieve()
-                .body(new ParameterizedTypeReference<>() {});
-            if (tableCResponses != null && !tableCResponses.isEmpty()) {
-                NbpTableResponse tableC = tableCResponses.getFirst();
-                tableCDate = LocalDate.parse(tableC.effectiveDate());
-                for (NbpRateEntry entry : tableC.rates()) {
-                    tableCMap.put(entry.code().toUpperCase(Locale.ROOT), entry);
-                }
+        List<NbpTableResponse> tableCResponses = tableCFuture.join();
+        if (tableCResponses != null && !tableCResponses.isEmpty()) {
+            NbpTableResponse tableC = tableCResponses.getFirst();
+            tableCDate = LocalDate.parse(tableC.effectiveDate());
+            for (NbpRateEntry entry : tableC.rates()) {
+                tableCMap.put(entry.code().toUpperCase(Locale.ROOT), entry);
             }
-        } catch (Exception ignored) {
-            // Table A mid rates remain available even if Table C temporarily fails
         }
 
         List<ExchangeRateItem> result = new ArrayList<>();

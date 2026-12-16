@@ -31,15 +31,29 @@ export function formatDateTime(iso: string, lang: 'en' | 'pl'): string {
   });
 }
 
+export function parseAmountInput(raw: string): number {
+  const normalized = raw.trim().replace(/\s+/g, '').replace(',', '.');
+  if (!normalized) {
+    return NaN;
+  }
+  return Number(normalized);
+}
+
 export function estimatePlnTradeCost(
   action: 'BUY' | 'SELL',
   foreignAmount: number,
   rateItem?: ExchangeRateItem
 ): { appliedRate: number; plnAmount: number } {
-  if (!rateItem || !Number.isFinite(foreignAmount) || foreignAmount <= 0) {
+  if (!rateItem) {
     return { appliedRate: 0, plnAmount: 0 };
   }
   const appliedRate = action === 'BUY' ? rateItem.askRate : rateItem.bidRate;
+  if (!Number.isFinite(appliedRate) || appliedRate <= 0) {
+    return { appliedRate: 0, plnAmount: 0 };
+  }
+  if (!Number.isFinite(foreignAmount) || foreignAmount <= 0) {
+    return { appliedRate, plnAmount: 0 };
+  }
   const plnAmount = Math.round(foreignAmount * appliedRate * 10000) / 10000;
   return { appliedRate, plnAmount };
 }
