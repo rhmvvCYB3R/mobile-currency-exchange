@@ -264,9 +264,12 @@ export function ExchangeScreen({ initialCurrency, initialAction }: Props) {
 
           <View style={styles.boxRight}>
             {isBuy ? (
-              <Text style={styles.calculatedAmount}>
-                {hasValidRate ? `-${formatMoney(plnAmount, 2)}` : '—'}
-              </Text>
+              <View style={styles.calculatedWrap}>
+                <Text style={styles.calculatedAmount}>
+                  {hasValidRate ? formatMoney(plnAmount, 2) : '—'}
+                </Text>
+                <Text style={styles.calculatedCurrencyHint}>PLN</Text>
+              </View>
             ) : (
               <TextInput
                 style={styles.amountInput}
@@ -611,6 +614,19 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: colors.dark,
     fontVariant: ['tabular-nums'],
+  },
+  calculatedWrap: {
+    alignItems: 'flex-end',
+    backgroundColor: colors.bg,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  calculatedCurrencyHint: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.textMuted,
+    marginTop: 1,
   },
   swapWrapper: {
     alignItems: 'center',
